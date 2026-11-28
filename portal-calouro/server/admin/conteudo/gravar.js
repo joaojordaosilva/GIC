@@ -8,9 +8,6 @@ import {
 } from './colecoes.js';
 import { consultarDisciplinas } from './ler.js';
 
-// ---------------------------------------------------------------------------
-// Sincronização genérica em lote (UPDATE + INSERT com unnest).
-// ---------------------------------------------------------------------------
 const ARRAY_PG = { text: 'text[]', int: 'int[]', bigint: 'bigint[]', boolean: 'boolean[]', jsonb: 'text[]', csv: 'text[]' };
 const expr = (pg, ref) => {
   if (pg === 'jsonb') return `${ref}::jsonb`;
@@ -61,7 +58,6 @@ export async function sincronizarTabela(client, { tabela, colunas, itens, existe
   return mapa;
 }
 
-// Ids "db-<n>" só valem para linhas que já existem (criadas fora do painel).
 function checarIdsReservados(itens, existentes, rotulo) {
   for (const i of itens) {
     if (i.ref.startsWith(PREFIXO_ID_BANCO) && !existentes.has(i.ref)) {
@@ -71,7 +67,6 @@ function checarIdsReservados(itens, existentes, rotulo) {
   }
 }
 
-// Mapa ref -> id das linhas existentes. Linhas sem ref_id aparecem como "db-<id>".
 async function existentesDe(client, tabela) {
   const { rows } = await client.query(`SELECT id, ref_id FROM ${tabela}`);
   return new Map(rows.map((r) => [r.ref_id ?? `${PREFIXO_ID_BANCO}${r.id}`, r.id]));
@@ -494,7 +489,12 @@ export async function gravarConteudo(client, norm, usuarioId) {
     if (!(chave in norm)) continue;
 
     if (COLECOES[chave].onde === 'tabela') {
-      await GRAVADORES[chave](ctx, norm[chave]);
+      const gravar = GRAVADORES[chave];
+      if (typeof gravar !== 'function') {
+        console.warn(`[admin] coleção "${chave}" marcada como tabela sem gravador registrado.`);
+        continue;
+      }
+      await gravar(ctx, norm[chave]);
       await client.query(
         `INSERT INTO conteudo_site (colecao, dados, atualizado_por, atualizado_em)
          VALUES ($1, NULL, $2, now())

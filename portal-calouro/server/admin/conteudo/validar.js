@@ -31,8 +31,7 @@ export function urlSegura(v, campo) {
 }
 
 function idItem(it, ctx) {
-  const id = texto(it.id, `${ctx} · id`, { obrigatorio: true, max: 60 });
-  return id;
+  return texto(it.id, `${ctx} · id`, { obrigatorio: true, max: 60 });
 }
 
 function unicos(itens, chave, ctx) {
@@ -44,7 +43,7 @@ function unicos(itens, chave, ctx) {
 }
 
 // ---------------------------------------------------------------------------
-// Coleções relacionais: devolvem objetos já normalizados para a camada de gravação
+// Normalizadores das coleções relacionais
 // ---------------------------------------------------------------------------
 
 function cursos(itens) {
@@ -96,7 +95,6 @@ function disciplinas(itens) {
     const preModo = d.preModo ?? 'nenhum';
     if (!PRE_MODOS.includes(preModo)) throw erro(`${rotulo}: modo de pré-requisito inválido.`);
 
-    // '—', '-' e vazio significam "sem código"
     let cod = texto(d.cod, `${rotulo} · código`, { max: 20 });
     if (cod === '—' || cod === '-' || cod === '–') cod = '';
 
@@ -150,6 +148,22 @@ function noticias(itens) {
   return r;
 }
 
+function tutoriais(itens) {
+  const r = itens.map((t, i) => {
+    const ctx = `Tutorial #${i + 1}`;
+    return {
+      ref: idItem(t, ctx),
+      titulo: texto(t.titulo, `${ctx} · título`, { obrigatorio: true, max: 150 }),
+      categoria: texto(t.categoria, `${ctx} · categoria`, { max: 50 }),
+      conteudo: texto(t.conteudo, `${ctx} · conteúdo`, { max: 20000 }),
+      img: urlSegura(t.img, `${ctx} · URL da imagem`),
+      ativo: t.ativo !== false
+    };
+  });
+  unicos(r, 'ref', 'Tutoriais');
+  return r;
+}
+
 function conhecimento(itens) {
   const r = itens.map((k, i) => {
     const ctx = `Instrução #${i + 1}`;
@@ -169,16 +183,6 @@ function conhecimento(itens) {
   return r;
 }
 
-const NORMALIZADORES = {
-  d_cursos: cursos,
-  d_disciplinas: disciplinas,
-  home_noticias: noticias,
-  ia_conhecimento: conhecimento
-};
-
-// ---------------------------------------------------------------------------
-// Coleções JSONB: validação estrutural + URLs seguras onde há links
-// ---------------------------------------------------------------------------
 function categoriasOportunidade(itens) {
   const r = itens.map((c, i) => {
     const ctx = `Categoria #${i + 1}`;
@@ -231,9 +235,18 @@ function secoesOportunidades(itens) {
   return r;
 }
 
+const NORMALIZADORES = {
+  d_cursos: cursos,
+  d_disciplinas: disciplinas,
+  home_noticias: noticias,
+  tutoriais,
+  ia_conhecimento: conhecimento,
+  op_categorias: categoriasOportunidade,
+  op_secoes: secoesOportunidades
+};
+
 // ---------------------------------------------------------------------------
 // Entrada: recebe o objeto "conteudo" do painel e devolve o mesmo objeto normalizado.
-// Só valida as chaves presentes; chaves desconhecidas são ignoradas.
 // ---------------------------------------------------------------------------
 export function validarConteudo(conteudo) {
   const saida = {};
@@ -254,42 +267,8 @@ export function validarConteudo(conteudo) {
       if (!ehObjeto(it)) throw erro(`"${chave}" · item #${i + 1} tem formato inválido.`);
     });
 
-  const NORMALIZADORES = {
-    d_cursos: cursos,
-    d_disciplinas: disciplinas,
-    home_noticias: noticias,
-    ia_conhecimento: conhecimento,
-    op_categorias: categoriasOportunidade,
-    op_secoes: secoesOportunidades
-    };
     saida[chave] = NORMALIZADORES[chave] ? NORMALIZADORES[chave](v) : v;
   }
-
-  function tutoriais(itens) {
-  const r = itens.map((t, i) => {
-    const ctx = `Tutorial #${i + 1}`;
-    return {
-      ref: idItem(t, ctx),
-      titulo: texto(t.titulo, `${ctx} · título`, { obrigatorio: true, max: 150 }),
-      categoria: texto(t.categoria, `${ctx} · categoria`, { max: 50 }),
-      conteudo: texto(t.conteudo, `${ctx} · conteúdo`, { max: 20000 }),
-      img: urlSegura(t.img, `${ctx} · URL da imagem`),
-      ativo: t.ativo !== false
-    };
-  });
-    unicos(r, 'ref', 'Tutoriais');
-    return r;
-  }
-
-  const NORMALIZADORES = {
-  d_cursos: cursos,
-  d_disciplinas: disciplinas,
-  home_noticias: noticias,
-  ia_conhecimento: conhecimento,
-  op_categorias: categoriasOportunidade,
-  op_secoes: secoesOportunidades,
-  tutoriais
-  };
 
   return saida;
 }
