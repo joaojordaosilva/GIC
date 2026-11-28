@@ -149,23 +149,39 @@ const HOME_NOTICIAS = [
     img: 'https://noticias.ufal.br/estudante/noticias/2025/10/ufal-aprova-calendario-academico-2026-com-inicio-em-23-de-fevereiro/@@images/image-400-9e740ca6b4901d3daf2be2c98cb3ca65.jpeg', link: 'https://site-oficial-do-ic.br' }
 ];
 
-const TUTORIAIS = [
-  {
-    id: 'tut-sigaa',
-    ativo: true,
-    categoria: 'Sistemas',
-    titulo: 'Como emitir o Atestado de Matrícula no SIGAA',
-    conteudo: '1. Acesse o SIGAA com suas credenciais.\n2. Vá em Ensino → Emitir Atestado de Matrícula.\n3. Salve o PDF com o código de verificação digital.',
-    img: ''
-  },
-  {
-    id: 'tut-gcc',
-    ativo: true,
-    categoria: 'Programação',
-    titulo: 'Como compilar e rodar código C no VS Code',
-    conteudo: '1. Instale o compilador GCC (MinGW).\n2. Salve o arquivo como programa.c.\n3. No terminal, execute: gcc programa.c -o programa && .\\programa.exe',
-    img: ''
-  }
+/* ---- Página: Tutoriais ---- */
+const TUT_CONFIG = {
+  titulo: 'Guia e Tutoriais do Aluno',
+  intro: 'Clique nos tópicos para visualizar o passo a passo de cada procedimento acadêmico.'
+};
+
+const TUT_TOPICOS = [
+  { id: 'sigaa', icone: '📂', titulo: 'SIGAA - Sistema Integrado de Gestão de Atividades Acadêmicas',
+    subtopicos: [
+      { id: 'trancar', titulo: 'Como trancar uma disciplina ou curso?',
+        p: 'Para realizar o trancamento, o aluno deve seguir o caminho demonstrado abaixo diretamente no sistema acadêmico:',
+        passos: [
+          'Acesse o SIGAA com seu login e senha institucional.',
+          'Navegue até a aba **Ensino > Matrícula On-Line**.',
+          'Selecione a opção **Trancamento de Matrícula em Componente Curricular** (para disciplinas) ou a opção equivalente para o curso.',
+          'Confira os dados, confirme a solicitação e guarde o comprovante.'
+        ],
+        img: 'https://portal.ufrrj.br/wp-content/uploads/2019/03/Trancamento-de-Matr%C3%ADcula-1-1.png',
+        imgAlt: 'Exemplo da tela de trancamento de matrícula' },
+      { id: 'historico', titulo: 'Como emitir o histórico escolar ou declaração de matrícula?', p: '',
+        passos: [
+          'No menu inicial do discente, acesse a aba **Ensino**.',
+          'Clique em **Emitir Declaração de Vínculo** ou **Emitir Histórico**.',
+          'O documento em PDF será gerado com código de autenticação digital.'
+        ],
+        img: '', imgAlt: '' }
+    ] },
+  { id: 'carteirinha', icone: '📂', titulo: 'Carteirinha Estudantil e Acesso ao Campus',
+    subtopicos: [
+      { id: 'identidade', titulo: 'Como solicitar a identidade estudantil física/digital?',
+        p: 'O calouro deve comparecer ao setor de atendimento acadêmico ou solicitar via requerimento online anexando documento oficial com foto e comprovante de matrícula ativo.',
+        passos: [], img: '', imgAlt: '' }
+    ] }
 ];
 
 const OP_CATEGORIAS = [
@@ -474,7 +490,6 @@ function estadoInicial() {
   return {
     home_hero: clone(HOME_HERO),
     home_noticias: clone(HOME_NOTICIAS),
-    tutoriais: clone(TUTORIAIS),
     c_config: clone(C_CONFIG),
     c_topicos: clone(C_TOPICOS),
     c_cards: clone(C_CARDS),
@@ -482,6 +497,8 @@ function estadoInicial() {
     c_terminal: C_TERMINAL.map((x) => ({ id: uid(), ...x })),
     op_categorias: clone(OP_CATEGORIAS),
     op_secoes: clone(OP_SECOES),
+    tut_config: clone(TUT_CONFIG),
+    tut_topicos: clone(TUT_TOPICOS),
     d_cursos: clone(D_CURSOS),
     d_disciplinas: seedDisciplinas(),
     ia_config: clone(IA_CONFIG),
@@ -497,7 +514,6 @@ export const repositorio = {
     } catch (e) { return estadoInicial(); }
   },
   salvar(estado) {
-    // TODO (Back-end): trocar por fetch('/api/conteudo', { method: 'PUT', body: JSON.stringify(estado) })
     localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
   }
 };
@@ -541,24 +557,31 @@ const COLECOES = {
       { k: 'link', label: 'Link da notícia', tipo: 'text', ph: 'https://...' },
       { k: 'ativo', label: 'Exibir no site', tipo: 'bool' }
     ] },
-    tutoriais: {
-    id: 'tutoriais',
-    pagina: 'tutoriais',
-    titulo: 'Tutoriais',
-    descr: 'Guias passo a passo salvos diretamente na tabela tutoriais do banco.',
-    rotuloNovo: 'Novo tutorial',
-    slugDe: 'titulo',
-    tituloItem: (i) => i.titulo,
-    subItem: (i) => `${i.categoria || 'Geral'} · ${i.ativo === false ? 'Oculto' : 'Visível'}`,
-    novo: () => ({ categoria: 'Geral', ativo: true }),
+
+  /* ---------- TUTORIAIS ---------- */
+  tut_config: { id: 'tut_config', pagina: 'tutoriais', singleton: true, titulo: 'Textos da página', descr: 'Título e introdução da página de tutoriais.',
     campos: [
-      { k: 'id', tipo: 'text', oculto: true },
-      { k: 'titulo', label: 'Título do tutorial', tipo: 'text', obrigatorio: true, largo: true },
-      { k: 'categoria', label: 'Categoria', tipo: 'text', ph: 'Ex.: Sistemas, Programação, Campus' },
-      { k: 'conteudo', label: 'Conteúdo / Passo a passo', tipo: 'textarea', linhas: 6, obrigatorio: true },
-      { k: 'img', label: 'URL da imagem (opcional)', tipo: 'text', ph: 'https://...' },
-      { k: 'ativo', label: 'Exibir no site', tipo: 'bool' }
-    ]},
+      { k: 'titulo', label: 'Título da página', tipo: 'text', obrigatorio: true, largo: true },
+      { k: 'intro', label: 'Texto de introdução', tipo: 'textarea' }
+    ] },
+  tut_topicos: { id: 'tut_topicos', pagina: 'tutoriais', titulo: 'Tópicos e tutoriais', descr: 'Cada tópico agrupa vários tutoriais (sanfonas). Cada tutorial tem texto, passo a passo numerado e imagem opcional.', rotuloNovo: 'Novo tópico',
+    slugDe: 'titulo',
+    tituloItem: (i) => `${i.icone || ''} ${i.titulo}`.trim(), subItem: (i) => `${(i.subtopicos || []).length} tutorial(is)`,
+    campos: [
+      { k: 'id', label: 'ID', tipo: 'text', somenteNovo: true, ajuda: 'Gerado do título. Não muda depois de criado.' },
+      { k: 'icone', label: 'Ícone (emoji)', tipo: 'text', ph: '📂' },
+      { k: 'titulo', label: 'Título do tópico', tipo: 'text', obrigatorio: true, largo: true },
+      { k: 'subtopicos', label: 'Tutoriais do tópico', tipo: 'grupo', fechado: true, resumo: (g) => g.titulo || 'Novo tutorial',
+        campos: [
+          { k: 'id', tipo: 'text', oculto: true },
+          { k: 'titulo', label: 'Pergunta / título do tutorial', tipo: 'text', obrigatorio: true, largo: true, ph: 'Como trancar uma disciplina?' },
+          { k: 'p', label: 'Texto introdutório (opcional)', tipo: 'textarea' },
+          { k: 'passos', label: 'Passo a passo (lista numerada)', tipo: 'lista', longo: true, addLabel: 'Adicionar passo', ajuda: 'Um passo por item. Aceita **negrito**, ex.: **Ensino > Matrícula On-Line**.' },
+          { k: 'img', label: 'URL da imagem (opcional)', tipo: 'text', ph: 'https://...' },
+          { k: 'imgAlt', label: 'Descrição da imagem', tipo: 'text', largo: true, ajuda: 'Texto alternativo, para acessibilidade.', mostrarSe: (i) => !!i.img }
+        ] }
+    ] },
+
   c_config: { id: 'c_config', pagina: 'calouro', singleton: true, titulo: 'Textos e ajustes', descr: 'Cabeçalho, busca, calculadora de faltas e código de exemplo do terminal.',
     campos: [
       { k: 'titulo', label: 'Título da página', tipo: 'text', largo: true },
@@ -709,7 +732,7 @@ const COLECOES = {
 const PAGINAS = [
   { id: 'inicio', nome: 'Início', icone: '🏠', descr: 'Capa do site e carrossel de notícias.', cols: ['home_hero', 'home_noticias'] },
   { id: 'calouro', nome: 'Sou calouro', icone: '🎓', descr: 'Guia rápido, tópicos, "quem resolve" e simulador de terminal.', cols: ['c_cards', 'c_topicos', 'c_quem', 'c_terminal', 'c_config'] },
-  { id: 'tutoriais', nome: 'Tutoriais', icone: '📖', descr: 'Guias passo a passo e tutoriais práticos para os alunos.', cols: ['tutoriais'] },
+  { id: 'tutoriais', nome: 'Tutoriais', icone: '📖', descr: 'Passo a passo de procedimentos acadêmicos (SIGAA, carteirinha e outros).', cols: ['tut_topicos', 'tut_config'] },
   { id: 'disciplinas', nome: 'Matriz Curricular', icone: '📚', descr: 'Cursos, fluxo padrão, ênfases e catálogo de disciplinas.', cols: ['d_disciplinas', 'd_cursos'] },
   { id: 'oportunidades', nome: 'Oportunidades', icone: '🚀', descr: 'Laboratórios, monitoria, extensão e mercado.', cols: ['op_secoes', 'op_categorias'] },
   { id: 'chatbot', nome: 'Assistente IA', icone: '🤖', descr: 'Base de conhecimento, prompt de sistema e sugestões do chatbot.', cols: ['ia_conhecimento', 'ia_config'] }
@@ -1069,8 +1092,6 @@ function ColecaoEditor(props) {
 const contar = (col, store) => (col.singleton ? 'configuração' : `${(store[col.id] || []).length} item(ns)`);
 
 export default function PainelAdmin({ onVoltarSite, onLogout }) {
-  // O conteúdo vem do back-end (PostgreSQL). Começa com os dados iniciais só para a tela não ficar vazia
-  // e fica bloqueado até a carga terminar, para nunca salvar por cima do banco sem ter lido.
   const [estado, setEstado] = useState(() => estadoInicial());
   const [revisao, setRevisao] = useState(null);
   const [carregando, setCarregando] = useState(true);
@@ -1081,7 +1102,6 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
   const [colAtiva, setColAtiva] = useState({});
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState('');
-  const arquivoRef = useRef(null);
   const toastTimer = useRef(null);
 
   const aviso = (msg) => {
@@ -1099,7 +1119,6 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
         setRevisao(rev);
         setSujo(false);
         if (Object.keys(conteudo).length === 0) {
-          // banco vazio: o painel mostra os dados originais do site; salvar grava tudo no banco
           setSujo(true);
           aviso('Banco vazio: clique em "Salvar alterações" para gravar os dados iniciais.');
         }
@@ -1129,7 +1148,7 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
     setSalvando(true);
     try {
       const r = await apiAdmin.salvar(estado, revisao);
-      setEstado({ ...estadoInicial(), ...r.conteudo }); // ids definitivos vindos do banco
+      setEstado({ ...estadoInicial(), ...r.conteudo });
       setRevisao(r.revisao);
       setSujo(false);
       aviso('Alterações salvas.');
@@ -1139,36 +1158,6 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
     } finally {
       setSalvando(false);
     }
-  };
-  const exportar = () => {
-    const blob = new Blob([JSON.stringify(estado, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'gic-conteudo.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-  const importar = (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const obj = JSON.parse(String(r.result));
-        if (typeof obj !== 'object' || Array.isArray(obj)) throw new Error('formato');
-        setEstado({ ...estadoInicial(), ...obj });
-        setSujo(true);
-        aviso('Arquivo importado. Revise e salve.');
-      } catch (err) { aviso('Arquivo inválido: use um JSON exportado por este painel.'); }
-    };
-    r.readAsText(f);
-    e.target.value = '';
-  };
-  const restaurar = () => {
-    if (!window.confirm('Restaurar todo o conteúdo para os dados originais do site?')) return;
-    setEstado(estadoInicial());
-    setSujo(true);
-    aviso('Dados originais restaurados. Salve para confirmar.');
   };
 
   const ir = (id) => { setPagina(id); setMenu(false); window.scrollTo(0, 0); };
@@ -1220,11 +1209,6 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
           {PAGINAS.map((p) => (
             <button type="button" key={p.id} className={pagina === p.id ? 'on' : ''} onClick={() => ir(p.id)}><i>{p.icone}</i> {p.nome}</button>
           ))}
-          <p className="adm-sec">Dados</p>
-          <button type="button" onClick={exportar}><i>⬇</i> Exportar JSON</button>
-          <button type="button" onClick={() => arquivoRef.current?.click()}><i>⬆</i> Importar JSON</button>
-          <button type="button" onClick={restaurar}><i>↺</i> Restaurar padrão</button>
-          <input ref={arquivoRef} type="file" accept="application/json" hidden onChange={importar} />
 
           <p className="adm-sec">Navegação</p>
           {onVoltarSite && (
