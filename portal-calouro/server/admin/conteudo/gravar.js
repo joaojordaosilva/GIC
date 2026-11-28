@@ -10,23 +10,16 @@ import { consultarDisciplinas } from './ler.js';
 
 // ---------------------------------------------------------------------------
 // Sincronização genérica em lote (UPDATE + INSERT com unnest).
-// Faz 2 consultas por tabela, não importa quantas linhas: o banco costuma estar
-// longe do servidor, e centenas de idas e vindas deixariam o "Salvar" lento.
-//
-//  colunas: [{ col, pg, valor(item), soInsert? }]   (nomes de coluna vêm do código, nunca do usuário)
-//  existentes: Map  ref -> id  das linhas que já existem na tabela
-//  devolve: Map ref -> id (de todos os itens, novos e antigos)
 // ---------------------------------------------------------------------------
-const ARRAY_PG = { text: 'text[]', int: 'int[]', boolean: 'boolean[]', jsonb: 'text[]', csv: 'text[]' };
+const ARRAY_PG = { text: 'text[]', int: 'int[]', bigint: 'bigint[]', boolean: 'boolean[]', jsonb: 'text[]', csv: 'text[]' };
 const expr = (pg, ref) => {
   if (pg === 'jsonb') return `${ref}::jsonb`;
-  // texto "a, b, c" do painel -> lista do Postgres {a,b,c}
   if (pg === 'csv') return `array_remove(regexp_split_to_array(btrim(${ref}), '\\s*,\\s*'), '')`;
   return ref;
 };
 const serializar = (c, v) => (c.pg === 'jsonb' ? JSON.stringify(v ?? null) : v ?? null);
 
-export async function sincronizarTabela(client, { tabela, colunas, itens, existentes }) {
+export async function sincronizarTabela(client, { tabela, colunas, itens, existentes, idTipo = 'int[]' }) {
   const mapa = new Map();
   const atualizar = itens.filter((i) => existentes.has(i.ref));
   const inserir = itens.filter((i) => !existentes.has(i.ref));
@@ -37,7 +30,7 @@ export async function sincronizarTabela(client, { tabela, colunas, itens, existe
       atualizar.map((i) => existentes.get(i.ref)),
       ...cols.map((c) => atualizar.map((i) => serializar(c, c.valor(i))))
     ];
-    const casts = ['int[]', ...cols.map((c) => ARRAY_PG[c.pg])];
+    const casts = [idTipo, ...cols.map((c) => ARRAY_PG[c.pg])];
     const nomes = ['id', ...cols.map((_, k) => `c${k}`)];
     const sets = cols.map((c, k) => `${c.col} = ${expr(c.pg, `v.c${k}`)}`);
     await client.query(
@@ -84,9 +77,9 @@ async function existentesDe(client, tabela) {
   return new Map(rows.map((r) => [r.ref_id ?? `${PREFIXO_ID_BANCO}${r.id}`, r.id]));
 }
 
-async function removerAusentes(client, tabela, existentes, manter) {
+async function removerAusentes(client, tabela, existentes, manter, idTipo = 'int[]') {
   const apagar = [...existentes.entries()].filter(([ref]) => !manter.has(ref)).map(([, id]) => id);
-  if (apagar.length) await client.query(`DELETE FROM ${tabela} WHERE id = ANY($1::int[])`, [apagar]);
+  if (apagar.length) await client.query(`DELETE FROM ${tabela} WHERE id = ANY($1::${idTipo})`, [apagar]);
   return apagar.length;
 }
 
@@ -112,10 +105,6 @@ async function gravarCursos(ctx, itens) {
   }
 }
 
-// Roda DEPOIS de gravar as disciplinas: o DELETE de curso apaga a matriz em cascata,
-// e as disciplinas do curso precisam ter sido tratadas antes.
-// Só apaga cursos ausentes depois da primeira vez que o painel gerencia esta coleção,
-// para nunca apagar cursos que já existiam no banco antes do painel.
 async function limparCursos(ctx, itens) {
   const { client, gerenciadas } = ctx;
   if (!gerenciadas.has('d_cursos')) return;
@@ -144,7 +133,6 @@ async function limparCursos(ctx, itens) {
 async function gravarDisciplinas(ctx, itens) {
   const { client, usuarioId, gerenciadas } = ctx;
 
-  // 1. Cada curso precisa de uma versão de matriz ativa. Cria "Matriz vigente" se faltar.
   await client.query(
     `INSERT INTO versoes_matrizes (curso_id, nome_versao, ano_inicio, ativa, criado_por)
      SELECT c.id, 'Matriz vigente', EXTRACT(YEAR FROM now())::int, true, $1 FROM cursos c
@@ -164,11 +152,9 @@ async function gravarDisciplinas(ctx, itens) {
     }
   }
 
-  // 2. Disciplinas existentes
   const existentes = await existentesDe(client, 'disciplinas');
   checarIdsReservados(itens, existentes, 'A disciplina');
 
-  // 3. Apaga as que sumiram do painel (somente após a 1ª gravação e só as que estão em algum currículo)
   if (gerenciadas.has('d_disciplinas')) {
     const noCurriculo = await consultarDisciplinas(client);
     const manter = new Set(itens.map((d) => d.ref));
@@ -180,7 +166,6 @@ async function gravarDisciplinas(ctx, itens) {
     for (const [ref, id] of existentes) if (ids.includes(id)) existentes.delete(ref);
   }
 
-  // 4. Grava as disciplinas
   const alvo = itens.map((d) => ({ ...d, codBanco: d.cod ?? `${PREFIXO_SEM_CODIGO}${d.ref}`.slice(0, 20) }));
   const idPorRef = await sincronizarTabela(client, {
     tabela: 'disciplinas',
@@ -197,7 +182,6 @@ async function gravarDisciplinas(ctx, itens) {
     ]
   });
 
-  // 5. Posição na matriz do curso
   if (alvo.length) {
     const versaoIds = alvo.map((d) => versaoDoCurso.get(d.curso));
     const discIds = alvo.map((d) => idPorRef.get(d.ref));
@@ -219,7 +203,6 @@ async function gravarDisciplinas(ctx, itens) {
         alvo.map((_, i) => i)
       ]
     );
-    // Disciplina que mudou de curso sai da matriz do curso antigo
     await client.query(
       `DELETE FROM matrizes_curriculares m
        USING unnest($1::int[], $2::int[]) AS v(disc, versao)
@@ -228,13 +211,12 @@ async function gravarDisciplinas(ctx, itens) {
     );
   }
 
-  // 6. Pré-requisitos: o painel guarda NOMES; resolvemos para ids dentro do mesmo curso.
   if (alvo.length) {
     await client.query('DELETE FROM pre_requisitos WHERE disciplina_id = ANY($1::int[])', [
       alvo.map((d) => idPorRef.get(d.ref))
     ]);
 
-    const idPorNome = new Map(); // `${curso}|${nome}` -> id (a primeira ocorrência vale)
+    const idPorNome = new Map();
     for (const d of alvo) {
       const k = `${d.curso}|${d.nome}`;
       if (!idPorNome.has(k)) idPorNome.set(k, idPorRef.get(d.ref));
@@ -271,7 +253,7 @@ async function gravarDisciplinas(ctx, itens) {
 }
 
 // ---------------------------------------------------------------------------
-// Notícias (avisos) e base de conhecimento (faqs_chatbot)
+// Notícias (avisos), Tutoriais (tutoriais) e Base de conhecimento (faqs_chatbot)
 // ---------------------------------------------------------------------------
 async function gravarNoticias(ctx, itens) {
   const { client, usuarioId, gerenciadas } = ctx;
@@ -293,7 +275,34 @@ async function gravarNoticias(ctx, itens) {
       { col: 'link_url', pg: 'text', valor: (n) => n.link || null },
       { col: 'ativo', pg: 'boolean', valor: (n) => n.ativo },
       { col: 'ordem', pg: 'int', valor: (n) => n.ordem },
-      { col: 'autor_id', pg: 'int', valor: () => usuarioId, soInsert: true } // quem criou; edição não troca o autor
+      { col: 'autor_id', pg: 'int', valor: () => usuarioId, soInsert: true }
+    ]
+  });
+}
+
+async function gravarTutoriais(ctx, itens) {
+  const { client, usuarioId, gerenciadas } = ctx;
+  const existentes = await existentesDe(client, 'tutoriais');
+  checarIdsReservados(itens, existentes, 'O tutorial');
+
+  if (gerenciadas.has('tutoriais')) {
+    await removerAusentes(client, 'tutoriais', existentes, new Set(itens.map((t) => t.ref)));
+    for (const ref of [...existentes.keys()]) if (!itens.some((t) => t.ref === ref)) existentes.delete(ref);
+  }
+
+  const comOrdem = itens.map((t, i) => ({ ...t, ordem: i }));
+  await sincronizarTabela(client, {
+    tabela: 'tutoriais',
+    itens: comOrdem,
+    existentes,
+    colunas: [
+      { col: 'titulo', pg: 'text', valor: (t) => t.titulo },
+      { col: 'categoria', pg: 'text', valor: (t) => t.categoria || null },
+      { col: 'conteudo', pg: 'text', valor: (t) => t.conteudo || null },
+      { col: 'imagem_url', pg: 'text', valor: (t) => t.img || null },
+      { col: 'ordem', pg: 'int', valor: (t) => t.ordem },
+      { col: 'ativo', pg: 'boolean', valor: (t) => t.ativo },
+      { col: 'criado_por', pg: 'int', valor: () => usuarioId, soInsert: true }
     ]
   });
 }
@@ -303,13 +312,13 @@ async function gravarConhecimento(ctx, itens) {
   const existentes = await existentesDe(client, 'faqs_chatbot');
   checarIdsReservados(itens, existentes, 'A instrução');
   if (gerenciadas.has('ia_conhecimento')) {
-    await removerAusentes(client, 'faqs_chatbot', existentes, new Set(itens.map((k) => k.ref)));
+    await removerAusentes(client, 'faqs_chatbot', existentes, new Set(itens.map((k) => k.ref)), 'bigint[]');
     for (const ref of [...existentes.keys()]) if (!itens.some((k) => k.ref === ref)) existentes.delete(ref);
   }
   const comOrdem = itens.map((k, i) => ({ ...k, ordem: i }));
-  // contador_acessos não entra aqui de propósito: o painel nunca o altera.
   await sincronizarTabela(client, {
     tabela: 'faqs_chatbot',
+    idTipo: 'bigint[]',
     itens: comOrdem,
     existentes,
     colunas: [
@@ -323,10 +332,6 @@ async function gravarConhecimento(ctx, itens) {
     ]
   });
 }
-
-// ---------------------------------------------------------------------------
-// Orquestração
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // Oportunidades (categorias_oportunidade + oportunidades + tags)
@@ -399,7 +404,7 @@ async function gravarSecoesOportunidades(ctx, secoes) {
   checarIdsReservados(achatados, existentes, 'A oportunidade');
 
   if (gerenciadas.has('op_secoes')) {
-    await removerAusentes(client, 'oportunidades', existentes, new Set(achatados.map((o) => o.ref)));
+    await removerAusentes(client, 'oportunidades', existentes, new Set(achatados.map((o) => o.ref)), 'bigint[]');
     for (const ref of [...existentes.keys()]) {
       if (!achatados.some((o) => o.ref === ref)) existentes.delete(ref);
     }
@@ -407,6 +412,7 @@ async function gravarSecoesOportunidades(ctx, secoes) {
 
   const idPorRef = await sincronizarTabela(client, {
     tabela: 'oportunidades',
+    idTipo: 'bigint[]',
     itens: achatados,
     existentes,
     colunas: [
@@ -425,32 +431,6 @@ async function gravarSecoesOportunidades(ctx, secoes) {
       { col: 'criado_por', pg: 'int', valor: () => usuarioId, soInsert: true }
     ]
   });
-
-  async function gravarTutoriais(ctx, itens) {
-  const { client, usuarioId, gerenciadas } = ctx;
-  const existentes = await existentesDe(client, 'tutoriais');
-  checarIdsReservados(itens, existentes, 'O tutorial');
-
-  if (gerenciadas.has('tutoriais')) {
-    await removerAusentes(client, 'tutoriais', existentes, new Set(itens.map((t) => t.ref)));
-  }
-
-  const comOrdem = itens.map((t, i) => ({ ...t, ordem: i }));
-  await sincronizarTabela(client, {
-    tabela: 'tutoriais',
-    itens: comOrdem,
-    existentes,
-    colunas: [
-      { col: 'titulo', pg: 'text', valor: (t) => t.titulo },
-      { col: 'categoria', pg: 'text', valor: (t) => t.categoria || null },
-      { col: 'conteudo', pg: 'text', valor: (t) => t.conteudo || null },
-      { col: 'imagem_url', pg: 'text', valor: (t) => t.img || null },
-      { col: 'ordem', pg: 'int', valor: (t) => t.ordem },
-      { col: 'ativo', pg: 'boolean', valor: (t) => t.ativo },
-      { col: 'criado_por', pg: 'int', valor: () => usuarioId, soInsert: true }
-    ]
-  }); 
-  }
 
   if (achatados.length) {
     const opIds = achatados.map((o) => idPorRef.get(o.ref));
@@ -484,22 +464,24 @@ async function gravarSecoesOportunidades(ctx, secoes) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Orquestração
+// ---------------------------------------------------------------------------
 const GRAVADORES = {
   d_cursos: gravarCursos,
   d_disciplinas: gravarDisciplinas,
   home_noticias: gravarNoticias,
+  tutoriais: gravarTutoriais,
   ia_conhecimento: gravarConhecimento,
   op_categorias: gravarCategoriasOportunidade,
   op_secoes: gravarSecoesOportunidades
 };
 
-// Deve rodar dentro de uma transação aberta pelo chamador.
 export async function gravarConteudo(client, norm, usuarioId) {
   const { rows } = await client.query('SELECT colecao FROM conteudo_site');
   const gerenciadas = new Set(rows.map((r) => r.colecao));
   const ctx = { client, usuarioId, gerenciadas };
 
-  // Disciplinas só podem apontar para cursos que existirão após esta gravação.
   if (norm.d_cursos && norm.d_disciplinas) {
     const codigos = new Set(norm.d_cursos.map((c) => c.id));
     const solta = norm.d_disciplinas.find((d) => !codigos.has(d.curso));
@@ -513,7 +495,6 @@ export async function gravarConteudo(client, norm, usuarioId) {
 
     if (COLECOES[chave].onde === 'tabela') {
       await GRAVADORES[chave](ctx, norm[chave]);
-      // dados = NULL: a coleção vive em tabelas próprias
       await client.query(
         `INSERT INTO conteudo_site (colecao, dados, atualizado_por, atualizado_em)
          VALUES ($1, NULL, $2, now())
