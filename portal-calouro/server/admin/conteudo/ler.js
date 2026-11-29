@@ -116,6 +116,11 @@ export function montarSecoesOportunidades(rows) {
         itens: []
       });
     }
+
+    if (String(r.ref_id || '').startsWith('__secao__')) {
+      continue;
+    }
+
     mapa.get(secaoId).itens.push({
       id: idPainel(r.ref_id, r.id),
       titulo: r.titulo,
@@ -132,28 +137,21 @@ export function montarTutTopicos(rows) {
   const mapa = new Map();
 
   for (const r of rows) {
-    let meta = null;
-    try {
-      if (r.categoria && r.categoria.startsWith('{')) meta = JSON.parse(r.categoria);
-    } catch {
-      meta = null;
-    }
-
-    const topicoId = meta?.topicoRef || (r.categoria ? `cat-${r.categoria}` : 'geral');
-    if (!mapa.has(topicoId)) {
-      mapa.set(topicoId, {
-        id: topicoId,
-        icone: meta?.icone ?? '📂',
-        titulo: meta?.titulo ?? (r.categoria || 'Geral'),
-        subtopicos: []
-      });
-    }
-
     let detalhes = null;
     try {
       if (r.conteudo && r.conteudo.startsWith('{')) detalhes = JSON.parse(r.conteudo);
     } catch {
       detalhes = null;
+    }
+
+    const topicoId = detalhes?.topicoRef || (r.categoria ? `cat-${r.categoria}` : 'geral');
+    if (!mapa.has(topicoId)) {
+      mapa.set(topicoId, {
+        id: topicoId,
+        icone: detalhes?.icone ?? '📂',
+        titulo: detalhes?.topicoTitulo ?? (r.categoria || 'Geral'),
+        subtopicos: []
+      });
     }
 
     if (detalhes?.vazio || String(r.ref_id || '').startsWith('__topico__')) {

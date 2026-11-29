@@ -310,19 +310,20 @@ async function gravarTutTopicos(ctx, topicos) {
   let ordemGlobal = 0;
 
   for (const top of topicos) {
-    const metaTopico = JSON.stringify({
-      topicoRef: top.ref,
-      icone: top.icone || '📂',
-      titulo: top.titulo
-    });
+    const catCurta = (top.titulo || 'Geral').slice(0, 50);
 
     const subs = top.subtopicos || [];
     if (subs.length === 0) {
       achatados.push({
         ref: `__topico__${top.ref}`,
-        titulo: top.titulo,
-        categoria: metaTopico,
-        conteudo: JSON.stringify({ vazio: true }),
+        titulo: top.titulo.slice(0, 150),
+        categoria: catCurta,
+        conteudo: JSON.stringify({
+          vazio: true,
+          topicoRef: top.ref,
+          icone: top.icone || '📂',
+          topicoTitulo: top.titulo
+        }),
         img: null,
         ordem: ordemGlobal++,
         ativo: true
@@ -333,9 +334,12 @@ async function gravarTutTopicos(ctx, topicos) {
     for (const sub of subs) {
       achatados.push({
         ref: sub.ref,
-        titulo: sub.titulo,
-        categoria: metaTopico,
+        titulo: sub.titulo.slice(0, 150),
+        categoria: catCurta,
         conteudo: JSON.stringify({
+          topicoRef: top.ref,
+          icone: top.icone || '📂',
+          topicoTitulo: top.titulo,
           p: sub.p || '',
           passos: sub.passos || [],
           imgAlt: sub.imgAlt || ''
@@ -451,7 +455,29 @@ async function gravarSecoesOportunidades(ctx, secoes) {
     if (!categoriaId) {
       throw new ErroHttp(422, `A seção "${s.titulo}" aponta para a categoria "${s.categoria}", que não existe.`);
     }
-    (s.itens || []).forEach((it, idxItem) => {
+
+    const itensSecao = s.itens || [];
+    if (itensSecao.length === 0) {
+      achatados.push({
+        ref: `__secao__${s.ref}`,
+        categoriaId,
+        secaoRef: s.ref,
+        secaoIcone: s.icone || null,
+        secaoTitulo: s.titulo,
+        secaoSubtitulo: s.subtitulo || null,
+        titulo: s.titulo,
+        descricao: null,
+        link: null,
+        img: null,
+        tags: [],
+        ordemSecao: idxSecao,
+        ordem: 0,
+        vazia: true
+      });
+      return;
+    }
+
+    itensSecao.forEach((it, idxItem) => {
       achatados.push({
         ...it,
         categoriaId,
@@ -460,7 +486,8 @@ async function gravarSecoesOportunidades(ctx, secoes) {
         secaoTitulo: s.titulo,
         secaoSubtitulo: s.subtitulo || null,
         ordemSecao: idxSecao,
-        ordem: idxItem
+        ordem: idxItem,
+        vazia: false
       });
     });
   });
@@ -492,7 +519,7 @@ async function gravarSecoesOportunidades(ctx, secoes) {
       { col: 'imagem_url', pg: 'text', valor: (o) => o.img || null },
       { col: 'ordem_secao', pg: 'int', valor: (o) => o.ordemSecao },
       { col: 'ordem', pg: 'int', valor: (o) => o.ordem },
-      { col: 'ativo', pg: 'boolean', valor: () => true },
+      { col: 'ativo', pg: 'boolean', valor: (o) => !o.vazia },
       { col: 'criado_por', pg: 'int', valor: () => usuarioId, soInsert: true }
     ]
   });
@@ -501,7 +528,7 @@ async function gravarSecoesOportunidades(ctx, secoes) {
     const opIds = achatados.map((o) => idPorRef.get(o.ref));
     await client.query('DELETE FROM oportunidades_tags WHERE oportunidade_id = ANY($1::bigint[])', [opIds]);
 
-    const todasTags = [...new Set(achatados.flatMap((o) => o.tags))];
+    const todasTags = [...new Set(achatados.flatMap((o) => o.tags || []))];
     if (todasTags.length) {
       await client.query(
         'INSERT INTO tags (nome) SELECT * FROM unnest($1::text[]) ON CONFLICT (nome) DO NOTHING',
@@ -513,8 +540,9 @@ async function gravarSecoesOportunidades(ctx, secoes) {
       const relOp = [];
       const relTag = [];
       for (const o of achatados) {
+        if (o.vazia) continue;
         const opId = idPorRef.get(o.ref);
-        for (const nomeTag of new Set(o.tags)) {
+        for (const nomeTag of new Set(o.tags || [])) {
           relOp.push(opId);
           relTag.push(tagIdPorNome.get(nomeTag));
         }
