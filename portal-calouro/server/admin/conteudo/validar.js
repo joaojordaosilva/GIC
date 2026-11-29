@@ -164,6 +164,43 @@ function tutoriais(itens) {
   return r;
 }
 
+function tutTopicos(itens) {
+  const refsSub = [];
+  const r = itens.map((t, i) => {
+    const ctx = `Tópico #${i + 1}`;
+    const ref = idItem(t, ctx);
+    const icone = texto(t.icone, `${ctx} · ícone`, { max: 50 });
+    const titulo = texto(t.titulo, `${ctx} · título`, { obrigatorio: true, max: 150 });
+
+    if (t.subtopicos !== undefined && !Array.isArray(t.subtopicos)) {
+      throw erro(`${ctx}: "subtopicos" deve ser uma lista.`);
+    }
+
+    const subtopicos = (t.subtopicos || []).map((s, j) => {
+      if (!ehObjeto(s)) throw erro(`${ctx}, tutorial #${j + 1}: formato inválido.`);
+      const subCtx = `${ctx}, tutorial #${j + 1}`;
+      const subRef = idItem(s, subCtx);
+      refsSub.push({ id: subRef });
+      return {
+        ref: subRef,
+        titulo: texto(s.titulo, `${subCtx} · título`, { obrigatorio: true, max: 150 }),
+        p: texto(s.p, `${subCtx} · texto introdutório`, { max: 5000 }),
+        passos: listaDeTextos(s.passos, `${subCtx} · passos`, { maxItens: 50, maxTexto: 2000 })
+          .map((x) => x.trim())
+          .filter(Boolean),
+        img: urlSegura(s.img, `${subCtx} · URL da imagem`),
+        imgAlt: texto(s.imgAlt, `${subCtx} · descrição da imagem`, { max: 300 })
+      };
+    });
+
+    return { ref, icone, titulo, subtopicos };
+  });
+
+  unicos(r, 'ref', 'Tópicos de tutoriais');
+  unicos(refsSub, 'id', 'Tutoriais');
+  return r;
+}
+
 function conhecimento(itens) {
   const r = itens.map((k, i) => {
     const ctx = `Instrução #${i + 1}`;
@@ -240,6 +277,7 @@ const NORMALIZADORES = {
   d_disciplinas: disciplinas,
   home_noticias: noticias,
   tutoriais,
+  tut_topicos: tutTopicos,
   ia_conhecimento: conhecimento,
   op_categorias: categoriasOportunidade,
   op_secoes: secoesOportunidades

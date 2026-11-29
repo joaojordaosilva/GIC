@@ -302,6 +302,76 @@ async function gravarTutoriais(ctx, itens) {
   });
 }
 
+async function gravarTutTopicos(ctx, topicos) {
+  const { client, usuarioId, gerenciadas } = ctx;
+  const existentes = await existentesDe(client, 'tutoriais');
+
+  const achatados = [];
+  let ordemGlobal = 0;
+
+  for (const top of topicos) {
+    const metaTopico = JSON.stringify({
+      topicoRef: top.ref,
+      icone: top.icone || '📂',
+      titulo: top.titulo
+    });
+
+    const subs = top.subtopicos || [];
+    if (subs.length === 0) {
+      achatados.push({
+        ref: `__topico__${top.ref}`,
+        titulo: top.titulo,
+        categoria: metaTopico,
+        conteudo: JSON.stringify({ vazio: true }),
+        img: null,
+        ordem: ordemGlobal++,
+        ativo: true
+      });
+      continue;
+    }
+
+    for (const sub of subs) {
+      achatados.push({
+        ref: sub.ref,
+        titulo: sub.titulo,
+        categoria: metaTopico,
+        conteudo: JSON.stringify({
+          p: sub.p || '',
+          passos: sub.passos || [],
+          imgAlt: sub.imgAlt || ''
+        }),
+        img: sub.img || null,
+        ordem: ordemGlobal++,
+        ativo: true
+      });
+    }
+  }
+
+  checarIdsReservados(achatados, existentes, 'O tutorial');
+
+  if (gerenciadas.has('tut_topicos') || gerenciadas.has('tutoriais')) {
+    await removerAusentes(client, 'tutoriais', existentes, new Set(achatados.map((t) => t.ref)));
+    for (const ref of [...existentes.keys()]) {
+      if (!achatados.some((t) => t.ref === ref)) existentes.delete(ref);
+    }
+  }
+
+  await sincronizarTabela(client, {
+    tabela: 'tutoriais',
+    itens: achatados,
+    existentes,
+    colunas: [
+      { col: 'titulo', pg: 'text', valor: (t) => t.titulo },
+      { col: 'categoria', pg: 'text', valor: (t) => t.categoria },
+      { col: 'conteudo', pg: 'text', valor: (t) => t.conteudo },
+      { col: 'imagem_url', pg: 'text', valor: (t) => t.img },
+      { col: 'ordem', pg: 'int', valor: (t) => t.ordem },
+      { col: 'ativo', pg: 'boolean', valor: (t) => t.ativo },
+      { col: 'criado_por', pg: 'int', valor: () => usuarioId, soInsert: true }
+    ]
+  });
+}
+
 async function gravarConhecimento(ctx, itens) {
   const { client, gerenciadas } = ctx;
   const existentes = await existentesDe(client, 'faqs_chatbot');
@@ -467,6 +537,7 @@ const GRAVADORES = {
   d_disciplinas: gravarDisciplinas,
   home_noticias: gravarNoticias,
   tutoriais: gravarTutoriais,
+  tut_topicos: gravarTutTopicos,
   ia_conhecimento: gravarConhecimento,
   op_categorias: gravarCategoriasOportunidade,
   op_secoes: gravarSecoesOportunidades

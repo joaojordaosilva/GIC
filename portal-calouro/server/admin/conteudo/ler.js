@@ -128,6 +128,51 @@ export function montarSecoesOportunidades(rows) {
   return [...mapa.values()];
 }
 
+export function montarTutTopicos(rows) {
+  const mapa = new Map();
+
+  for (const r of rows) {
+    let meta = null;
+    try {
+      if (r.categoria && r.categoria.startsWith('{')) meta = JSON.parse(r.categoria);
+    } catch {
+      meta = null;
+    }
+
+    const topicoId = meta?.topicoRef || (r.categoria ? `cat-${r.categoria}` : 'geral');
+    if (!mapa.has(topicoId)) {
+      mapa.set(topicoId, {
+        id: topicoId,
+        icone: meta?.icone ?? '📂',
+        titulo: meta?.titulo ?? (r.categoria || 'Geral'),
+        subtopicos: []
+      });
+    }
+
+    let detalhes = null;
+    try {
+      if (r.conteudo && r.conteudo.startsWith('{')) detalhes = JSON.parse(r.conteudo);
+    } catch {
+      detalhes = null;
+    }
+
+    if (detalhes?.vazio || String(r.ref_id || '').startsWith('__topico__')) {
+      continue;
+    }
+
+    mapa.get(topicoId).subtopicos.push({
+      id: idPainel(r.ref_id, r.id),
+      titulo: r.titulo,
+      p: detalhes ? (detalhes.p ?? '') : (r.conteudo ?? ''),
+      passos: Array.isArray(detalhes?.passos) ? detalhes.passos : [],
+      img: r.imagem_url ?? '',
+      imgAlt: detalhes?.imgAlt ?? ''
+    });
+  }
+
+  return [...mapa.values()];
+}
+
 // ---- Leitura completa --------------------------------------------------------
 
 // Devolve só as coleções que o painel já salvou alguma vez (registradas em conteudo_site).
@@ -201,12 +246,12 @@ export async function lerConteudo(db, { publico = false } = {}) {
     conteudo.op_secoes = montarSecoesOportunidades(rows);
   }
 
-  if (quer('tutoriais')) {
+  if (quer('tut_topicos') || quer('tutoriais')) {
     const { rows } = await db.query(
       `SELECT id, ref_id, titulo, categoria, conteudo, imagem_url, ativo
-       FROM tutoriais ORDER BY ordem, id`
+       FROM tutoriais WHERE ativo = true ORDER BY ordem, id`
     );
-    conteudo.tutoriais = montarTutoriais(rows);
+    conteudo.tut_topicos = montarTutTopicos(rows);
   }
 
   for (const [chave, def] of Object.entries(COLECOES)) {

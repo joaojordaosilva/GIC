@@ -1,4 +1,4 @@
-// As 13 coleções que o PainelAdmin edita.
+// As coleções que o PainelAdmin edita.
 //  tabela = fica em tabelas relacionais do schema do GIC
 //  json   = fica em conteudo_site (JSONB), pois o schema não tem tabela equivalente
 export const COLECOES = {
@@ -9,11 +9,13 @@ export const COLECOES = {
   c_cards: { forma: 'lista', onde: 'json' },
   c_quem: { forma: 'lista', onde: 'json' },
   c_terminal: { forma: 'lista', onde: 'json' },
+  tut_config: { forma: 'objeto', onde: 'json' },
+  tut_topicos: { forma: 'lista', onde: 'tabela' }, // -> tutoriais
+  tutoriais: { forma: 'lista', onde: 'tabela' }, // -> tutoriais (legado)
   op_categorias: { forma: 'lista', onde: 'tabela' }, // -> categorias_oportunidade
   op_secoes: { forma: 'lista', onde: 'tabela' }, // -> oportunidades + tags + oportunidades_tags
   d_cursos: { forma: 'lista', onde: 'tabela' }, // -> cursos
   d_disciplinas: { forma: 'lista', onde: 'tabela' }, // -> disciplinas + matrizes_curriculares + pre_requisitos
-  tutoriais: { forma: 'lista', onde: 'tabela' }, // -> tutoriais
   ia_config: { forma: 'objeto', onde: 'json' },
   ia_conhecimento: { forma: 'lista', onde: 'tabela' } // -> faqs_chatbot
 };
@@ -25,6 +27,8 @@ export const SENSIVEIS = ['ia_config', 'ia_conhecimento'];
 export const ORDEM_GRAVACAO = [
   'd_cursos',
   'd_disciplinas',
+  'tut_config',
+  'tut_topicos',
   'tutoriais',
   'home_noticias',
   'ia_conhecimento',
