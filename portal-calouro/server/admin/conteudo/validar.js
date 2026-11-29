@@ -42,6 +42,51 @@ function unicos(itens, chave, ctx) {
   }
 }
 
+function higienizarTopicoLegado(t) {
+  let idBruto = typeof t.id === 'string' ? t.id.trim() : t.id;
+  let tituloBruto = typeof t.titulo === 'string' ? t.titulo.trim() : t.titulo;
+  let iconeBruto = t.icone;
+
+  const tentarExtrairJson = (val) => {
+    if (typeof val !== 'string') return null;
+    const semPrefixo = val.startsWith('cat-') ? val.slice(4).trim() : val.trim();
+    if (!semPrefixo.startsWith('{')) return null;
+    try {
+      const parsed = JSON.parse(semPrefixo);
+      return ehObjeto(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const legadoId = tentarExtrairJson(idBruto);
+  const legadoTitulo = tentarExtrairJson(tituloBruto);
+  const legado = legadoId || legadoTitulo;
+
+  if (legado) {
+    if (typeof legado.topicoRef === 'string' && legado.topicoRef.trim()) {
+      idBruto = legado.topicoRef.trim();
+    } else if (typeof legado.titulo === 'string' && legado.titulo.trim()) {
+      idBruto = `cat-${legado.titulo.trim().slice(0, 50)}`;
+    }
+
+    if (typeof legado.titulo === 'string' && legado.titulo.trim()) {
+      tituloBruto = legado.titulo.trim();
+    }
+
+    if (typeof legado.icone === 'string' && legado.icone.trim()) {
+      iconeBruto = legado.icone.trim();
+    }
+  }
+
+  return {
+    ...t,
+    id: idBruto,
+    titulo: tituloBruto,
+    icone: iconeBruto
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Normalizadores das coleções relacionais
 // ---------------------------------------------------------------------------
@@ -166,7 +211,8 @@ function tutoriais(itens) {
 
 function tutTopicos(itens) {
   const refsSub = [];
-  const r = itens.map((t, i) => {
+  const r = itens.map((raw, i) => {
+    const t = higienizarTopicoLegado(raw);
     const ctx = `Tópico #${i + 1}`;
     const ref = idItem(t, ctx);
     const icone = texto(t.icone, `${ctx} · ícone`, { max: 50 });
