@@ -139,17 +139,32 @@ export function montarTutTopicos(rows) {
   for (const r of rows) {
     let detalhes = null;
     try {
-      if (r.conteudo && r.conteudo.startsWith('{')) detalhes = JSON.parse(r.conteudo);
+      if (typeof r.conteudo === 'string' && r.conteudo.trim().startsWith('{')) {
+        detalhes = JSON.parse(r.conteudo);
+      }
     } catch {
       detalhes = null;
     }
 
-    const topicoId = detalhes?.topicoRef || (r.categoria ? `cat-${r.categoria}` : 'geral');
+    let catLegada = null;
+    try {
+      if (typeof r.categoria === 'string' && r.categoria.trim().startsWith('{')) {
+        catLegada = JSON.parse(r.categoria);
+      }
+    } catch {
+      catLegada = null;
+    }
+
+    const topicoId =
+      detalhes?.topicoRef ||
+      catLegada?.topicoRef ||
+      (r.categoria ? `cat-${r.categoria}` : 'geral');
+
     if (!mapa.has(topicoId)) {
       mapa.set(topicoId, {
         id: topicoId,
-        icone: detalhes?.icone ?? '📂',
-        titulo: detalhes?.topicoTitulo ?? (r.categoria || 'Geral'),
+        icone: detalhes?.icone ?? catLegada?.icone ?? '📂',
+        titulo: detalhes?.topicoTitulo ?? catLegada?.titulo ?? (r.categoria || 'Geral'),
         subtopicos: []
       });
     }
