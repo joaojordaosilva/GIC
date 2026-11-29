@@ -1,4 +1,51 @@
+import { useMemo } from 'react';
+import { useConteudo } from '../context/ConteudoContext';
+
+interface TutorialItem {
+  id: string;
+  ativo?: boolean;
+  categoria?: string;
+  titulo: string;
+  conteudo?: string;
+  img?: string;
+}
+
+const TUTORIAIS_PADRAO: TutorialItem[] = [
+  {
+    id: 'tut-sigaa',
+    ativo: true,
+    categoria: 'Sistemas',
+    titulo: 'Como emitir o Atestado de Matrícula no SIGAA',
+    conteudo: '1. Acesse o SIGAA com suas credenciais.\n2. Vá em Ensino → Emitir Atestado de Matrícula.\n3. Salve o PDF com o código de verificação digital.',
+    img: ''
+  },
+  {
+    id: 'tut-gcc',
+    ativo: true,
+    categoria: 'Programação',
+    titulo: 'Como compilar e rodar código C no VS Code',
+    conteudo: '1. Instale o compilador GCC (MinGW).\n2. Salve o arquivo como programa.c.\n3. No terminal, execute: gcc programa.c -o programa && .\\programa.exe',
+    img: ''
+  }
+];
+
 function Tutoriais() {
+  const { conteudo } = useConteudo();
+  const tutoriaisRaw = (conteudo as { tutoriais?: TutorialItem[] } | undefined)?.tutoriais;
+
+  const grupos = useMemo(() => {
+    const lista = Array.isArray(tutoriaisRaw) ? tutoriaisRaw : TUTORIAIS_PADRAO;
+    const ativos = lista.filter((t: TutorialItem) => t.ativo !== false);
+
+    const mapa = new Map<string, TutorialItem[]>();
+    for (const item of ativos) {
+      const cat = (item.categoria || 'Geral').trim() || 'Geral';
+      if (!mapa.has(cat)) mapa.set(cat, []);
+      mapa.get(cat)!.push(item);
+    }
+    return [...mapa.entries()];
+  }, [tutoriaisRaw]);
+
   return (
     <div className="content-container">
       <h2>Guia e Tutoriais do Aluno</h2>
@@ -6,43 +53,34 @@ function Tutoriais() {
         Clique nos tópicos para visualizar o passo a passo de cada procedimento acadêmico.
       </p>
 
-      <details className="main-topic">
-        <summary>📂 SIGAA - Sistema Integrado de Gestão de Atividades Acadêmicas</summary>
-        <div className="tutorial-body">
-          
-          <details className="sub-topic">
-            <summary>Como trancar uma disciplina ou curso?</summary>
-            <p>Para realizar o trancamento, o aluno deve seguir o caminho demonstrado abaixo diretamente no sistema acadêmico:</p>
-            <ol>
-              <li>Acesse o SIGAA com seu login e senha institucional.</li>
-              <li>Navegue até a aba <strong>Ensino &gt; Matrícula On-Line</strong>.</li>
-              <li>Selecione a opção <strong>Trancamento de Matrícula em Componente Curricular</strong> (para disciplinas) ou a opção equivalente para o curso.</li>
-              <li>Confira os dados, confirme a solicitação e guarde o comprovante.</li>
-            </ol>
-            <img src="https://portal.ufrrj.br/wp-content/uploads/2019/03/Trancamento-de-Matr%C3%ADcula-1-1.png" alt="Exemplo da tela de trancamento de matrícula" className="tutorial-img" />
+      {grupos.length === 0 ? (
+        <p style={{ color: '#666' }}>Nenhum tutorial publicado no momento.</p>
+      ) : (
+        grupos.map(([categoria, itens], idx) => (
+          <details className="main-topic" key={categoria} open={idx === 0}>
+            <summary>📂 {categoria}</summary>
+            <div className="tutorial-body">
+              {itens.map((tut) => (
+                <details className="sub-topic" key={tut.id}>
+                  <summary>{tut.titulo}</summary>
+                  {tut.conteudo && (
+                    <div style={{ whiteSpace: 'pre-line', marginTop: '8px' }}>
+                      {tut.conteudo}
+                    </div>
+                  )}
+                  {tut.img && (
+                    <img
+                      src={tut.img}
+                      alt={tut.titulo}
+                      className="tutorial-img"
+                    />
+                  )}
+                </details>
+              ))}
+            </div>
           </details>
-
-          <details className="sub-topic">
-            <summary>Como emitir o histórico escolar ou declaração de matrícula?</summary>
-            <ol>
-              <li>No menu inicial do discente, acesse a aba <strong>Ensino</strong>.</li>
-              <li>Clique em <strong>Emitir Declaração de Vínculo</strong> ou <strong>Emitir Histórico</strong>.</li>
-              <li>O documento em PDF será gerado com código de autenticação digital.</li>
-            </ol>
-          </details>
-
-        </div>
-      </details>
-
-      <details className="main-topic">
-        <summary>📂 Carteirinha Estudantil e Acesso ao Campus</summary>
-        <div className="tutorial-body">
-          <details className="sub-topic">
-            <summary>Como solicitar a identidade estudantil física/digital?</summary>
-            <p>O calouro deve comparecer ao setor de atendimento acadêmico ou solicitar via requerimento online anexando documento oficial com foto e comprovante de matrícula ativo.</p>
-          </details>
-        </div>
-      </details>
+        ))
+      )}
     </div>
   );
 }
