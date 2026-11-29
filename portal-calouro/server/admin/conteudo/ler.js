@@ -39,6 +39,55 @@ export function montarCursos(rows) {
   }));
 }
 
+export function montarTutTopicos(rows) {
+  const mapa = new Map();
+
+  for (const r of rows) {
+    let detalhes = null;
+    try {
+      if (r.conteudo && r.conteudo.startsWith('{')) detalhes = JSON.parse(r.conteudo);
+    } catch {
+      detalhes = null;
+    }
+
+    let catLegada = null;
+    try {
+      if (r.categoria && r.categoria.startsWith('{')) catLegada = JSON.parse(r.categoria);
+    } catch {
+      catLegada = null;
+    }
+
+    const topicoId =
+      detalhes?.topicoRef ||
+      catLegada?.topicoRef ||
+      (r.categoria ? `cat-${r.categoria}` : 'geral');
+
+    if (!mapa.has(topicoId)) {
+      mapa.set(topicoId, {
+        id: topicoId,
+        icone: detalhes?.icone ?? catLegada?.icone ?? '📂',
+        titulo: detalhes?.topicoTitulo ?? catLegada?.titulo ?? (r.categoria || 'Geral'),
+        subtopicos: []
+      });
+    }
+
+    if (detalhes?.vazio || String(r.ref_id || '').startsWith('__topico__')) {
+      continue;
+    }
+
+    mapa.get(topicoId).subtopicos.push({
+      id: idPainel(r.ref_id, r.id),
+      titulo: r.titulo,
+      p: detalhes ? (detalhes.p ?? '') : (r.conteudo ?? ''),
+      passos: Array.isArray(detalhes?.passos) ? detalhes.passos : [],
+      img: r.imagem_url ?? '',
+      imgAlt: detalhes?.imgAlt ?? ''
+    });
+  }
+
+  return [...mapa.values()];
+}
+
 export function montarDisciplinas(rowsDisc, rowsPre) {
   const posicao = new Map(rowsDisc.map((r, i) => [r.id, i]));
   const nomePorId = new Map(rowsDisc.map((r) => [r.id, r.nome_disciplina]));
