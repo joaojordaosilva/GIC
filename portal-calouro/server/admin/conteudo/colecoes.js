@@ -1,6 +1,7 @@
 // As coleções que o PainelAdmin edita.
 //  tabela = fica em tabelas relacionais do schema do GIC
 //  json   = fica em conteudo_site (JSONB), pois o schema não tem tabela equivalente
+// Em server/admin/conteudo/colecoes.js
 export const COLECOES = {
   home_hero: { forma: 'objeto', onde: 'json' },
   home_noticias: { forma: 'lista', onde: 'tabela' }, // -> avisos
@@ -17,13 +18,13 @@ export const COLECOES = {
   d_cursos: { forma: 'lista', onde: 'tabela' }, // -> cursos
   d_disciplinas: { forma: 'lista', onde: 'tabela' }, // -> disciplinas + matrizes_curriculares + pre_requisitos
   ia_config: { forma: 'objeto', onde: 'json' },
+  ia_chat_ui: { forma: 'objeto', onde: 'json' }, // público: nome, boas-vindas e sugestões rápidas
   ia_conhecimento: { forma: 'lista', onde: 'tabela' } // -> faqs_chatbot
 };
 
 // Não saem na rota pública GET /api/conteudo (prompt e base interna da IA).
 export const SENSIVEIS = ['ia_config', 'ia_conhecimento'];
 
-// Ordem de gravação: cursos antes das disciplinas e categorias antes das seções.
 export const ORDEM_GRAVACAO = [
   'd_cursos',
   'd_disciplinas',
@@ -40,7 +41,8 @@ export const ORDEM_GRAVACAO = [
   'c_cards',
   'c_quem',
   'c_terminal',
-  'ia_config'
+  'ia_config',
+  'ia_chat_ui'
 ];
 
 export const TIPO_PARA_BANCO = {
