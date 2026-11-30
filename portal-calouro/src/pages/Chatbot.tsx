@@ -12,23 +12,23 @@ interface RespostaIA {
   setor: string;
 }
 
-const SUGESTOES = [
-  "Como acesso o SIGAA?",
-  "Onde faço a carteira VAMU?",
-  "Regras de faltas",
-  "O que é o PIBIC?"
+const SUGESTOES_PADRAO = [
+  'Como acesso o SIGAA?',
+  'Onde faço a carteira VAMU?',
+  'Regras de faltas',
+  'O que é o PIBIC?'
 ];
 
-// --- FUNÇÃO ADICIONADA: Formatação de texto (Negrito, Código e Quebra de linha) ---
+const BOAS_VINDAS_PADRAO =
+  'Olá, calouro! Sou o assistente virtual do GIC. Como posso te ajudar hoje?';
+
 const formatText = (text: string) => {
-  if (!text) return "";
-  
-  // Divide o texto pelos asteriscos duplos ou crases (para código)
+  if (!text) return '';
+
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((part, i) => {
     if (part.startsWith('**')) return <b key={i}>{part.slice(2, -2)}</b>;
     if (part.startsWith('`')) return <code key={i} className="code-inline">{part.slice(1, -1)}</code>;
-    
-    // Tratamento para quebras de linha funcionarem (\n)
+
     return part.split('\n').map((line, j, arr) => (
       <span key={`${i}-${j}`}>
         {line}
@@ -41,13 +41,14 @@ const formatText = (text: string) => {
 export default function Chatbot({
   setPaginaAtiva
 }: {
-  setPaginaAtiva: (pagina: string) => void
+  setPaginaAtiva: (pagina: string) => void;
 }) {
-
+  const [nomeAssistente, setNomeAssistente] = useState('Assistente GIC');
+  const [sugestoes, setSugestoes] = useState<string[]>(SUGESTOES_PADRAO);
   const [mensagens, setMensagens] = useState<Mensagem[]>([
     {
       id: '1',
-      texto: 'Olá, calouro! Sou o assistente virtual do GIC. Como posso te ajudar hoje?',
+      texto: BOAS_VINDAS_PADRAO,
       remetente: 'bot'
     }
   ]);
@@ -59,6 +60,44 @@ export default function Chatbot({
 
   useEffect(() => {
     window.scrollTo(0, 0);
+
+    let ativo = true;
+    fetch('/api/conteudo')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((dados) => {
+        if (!ativo || !dados) return;
+        const conteudo = dados.conteudo || dados;
+        const ui = conteudo?.ia_chat_ui;
+        if (!ui) return;
+
+        if (ui.nome_assistente?.trim()) {
+          setNomeAssistente(ui.nome_assistente.trim());
+        }
+
+        if (Array.isArray(ui.sugestoes_rapidas)) {
+          const limpas = ui.sugestoes_rapidas
+            .map((s: unknown) => String(s || '').trim())
+            .filter(Boolean);
+          if (limpas.length > 0) {
+            setSugestoes(limpas);
+          }
+        }
+
+        if (ui.mensagem_boas_vindas?.trim()) {
+          setMensagens((prev) =>
+            prev.length === 1 && prev[0].id === '1'
+              ? [{ id: '1', texto: ui.mensagem_boas_vindas.trim(), remetente: 'bot' }]
+              : prev
+          );
+        }
+      })
+      .catch(() => {
+        // Mantém os valores padrão caso offline
+      });
+
+    return () => {
+      ativo = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -68,7 +107,6 @@ export default function Chatbot({
   }, [mensagens, escrevendo]);
 
   const enviarMensagem = async (texto: string) => {
-
     if (!texto.trim() || escrevendo) {
       return;
     }
@@ -79,33 +117,23 @@ export default function Chatbot({
       remetente: 'user'
     };
 
-    setMensagens(prev => [
-      ...prev,
-      mensagemUsuario
-    ]);
-
+    setMensagens((prev) => [...prev, mensagemUsuario]);
     setInput('');
     setEscrevendo(true);
 
     try {
-
       const historico = [...mensagens, mensagemUsuario];
 
-      const response = await fetch(
-        '/api/chat',
-        {
-          method: 'POST',
-
-          headers: {
-            'Content-Type': 'application/json'
-          },
-
-          body: JSON.stringify({
-            mensagem: texto.trim(),
-            historico
-          })
-        }
-      );
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          mensagem: texto.trim(),
+          historico
+        })
+      });
 
       if (!response.ok) {
         throw new Error('Erro ao consultar o servidor.');
@@ -115,11 +143,7 @@ export default function Chatbot({
 
       let textoResposta = dados.resposta;
 
-      /*
-       * Se a IA não conseguiu resolver,
-       * adicionamos automaticamente o encaminhamento.
-       */
-      if (!dados.resolvido && dados.setor && dados.setor !== "Nenhum") {
+      if (!dados.resolvido && dados.setor && dados.setor !== 'Nenhum') {
         textoResposta += `\n\n**Recomendo procurar:** ${dados.setor}.`;
       }
 
@@ -129,13 +153,8 @@ export default function Chatbot({
         remetente: 'bot'
       };
 
-      setMensagens(prev => [
-        ...prev,
-        mensagemBot
-      ]);
-
+      setMensagens((prev) => [...prev, mensagemBot]);
     } catch (erro) {
-
       console.error(erro);
 
       const mensagemErro: Mensagem = {
@@ -146,31 +165,21 @@ export default function Chatbot({
         remetente: 'bot'
       };
 
-      setMensagens(prev => [
-        ...prev,
-        mensagemErro
-      ]);
-
+      setMensagens((prev) => [...prev, mensagemErro]);
     } finally {
-
       setEscrevendo(false);
     }
   };
 
   return (
     <div className="page-chatbot">
-
       <div className="page-hero">
-
         <div className="wrap">
-
           <div className="hero-top-actions">
-
             <button
               className="btn-voltar"
               onClick={() => setPaginaAtiva('inicio')}
             >
-
               <svg
                 viewBox="0 0 24 24"
                 width="20"
@@ -181,98 +190,47 @@ export default function Chatbot({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-
-                <line
-                  x1="19"
-                  y1="12"
-                  x2="5"
-                  y2="12"
-                />
-
-                <polyline
-                  points="12 19 5 12 12 5"
-                />
-
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
               </svg>
-
               Voltar
-
             </button>
-
           </div>
-
         </div>
-
       </div>
 
       <main className="chat-main">
-
         <div className="chat-container">
-
           <div className="chat-header">
-
-            <div className="chat-avatar">
-              🤖
-            </div>
-
+            <div className="chat-avatar">🤖</div>
             <div className="chat-title">
-
-              <h3>
-                Assistente GIC
-              </h3>
-
-              <span>
-                Online agora
-              </span>
-
+              <h3>{nomeAssistente}</h3>
+              <span>Online agora</span>
             </div>
-
           </div>
 
           <div className="chat-messages">
-
-            {mensagens.map(msg => (
-
-              <div
-                key={msg.id}
-                className={`message-row ${msg.remetente}`}
-              >
-
-                <div className="message-bubble">
-                  
-                  {/* --- CORREÇÃO AQUI: Chamamos a função formatText --- */}
-                  {formatText(msg.texto)}
-
-                </div>
-
+            {mensagens.map((msg) => (
+              <div key={msg.id} className={`message-row ${msg.remetente}`}>
+                <div className="message-bubble">{formatText(msg.texto)}</div>
               </div>
-
             ))}
 
             {escrevendo && (
-
               <div className="message-row bot">
-
                 <div className="message-bubble typing">
-
                   <span></span>
                   <span></span>
                   <span></span>
-
                 </div>
-
               </div>
-
             )}
 
             <div ref={mensagensEndRef} />
-
           </div>
 
           <div className="chat-suggestions">
-
-            {SUGESTOES.map((sug, i) => (
-
+            {sugestoes.map((sug, i) => (
               <button
                 key={i}
                 onClick={() => enviarMensagem(sug)}
@@ -280,9 +238,7 @@ export default function Chatbot({
               >
                 {sug}
               </button>
-
             ))}
-
           </div>
 
           <form
@@ -292,14 +248,11 @@ export default function Chatbot({
               enviarMensagem(input);
             }}
           >
-
             <input
               type="text"
               placeholder="Digite sua dúvida aqui..."
               value={input}
-              onChange={(e) =>
-                setInput(e.target.value)
-              }
+              onChange={(e) => setInput(e.target.value)}
               disabled={escrevendo}
             />
 
@@ -308,7 +261,6 @@ export default function Chatbot({
               disabled={!input.trim() || escrevendo}
               aria-label="Enviar"
             >
-
               <svg
                 viewBox="0 0 24 24"
                 width="20"
@@ -319,28 +271,13 @@ export default function Chatbot({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-
-                <line
-                  x1="22"
-                  y1="2"
-                  x2="11"
-                  y2="13"
-                />
-
-                <polygon
-                  points="22 2 15 22 11 13 2 9 22 2"
-                />
-
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
               </svg>
-
             </button>
-
           </form>
-
         </div>
-
       </main>
-
     </div>
   );
 }

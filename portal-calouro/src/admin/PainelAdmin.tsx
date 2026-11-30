@@ -228,6 +228,17 @@ const IA_CONFIG = {
   mensagem_fallback: 'Para esse caso específico, recomendo confirmar diretamente com a secretaria ou a coordenação do seu curso no IC.'
 };
 
+const IA_CHAT_UI = {
+  nome_assistente: 'Assistente GIC',
+  mensagem_boas_vindas: 'Olá, calouro! Sou o assistente virtual do GIC. Como posso te ajudar hoje?',
+  sugestoes_rapidas: [
+    'Como acesso o SIGAA?',
+    'Onde faço a carteira VAMU?',
+    'Regras de faltas',
+    'O que é o PIBIC?'
+  ]
+};
+
 const IA_CONHECIMENTO = [
   {
     id: 'ia-notas',
@@ -502,6 +513,7 @@ function estadoInicial() {
     d_cursos: clone(D_CURSOS),
     d_disciplinas: seedDisciplinas(),
     ia_config: clone(IA_CONFIG),
+    ia_chat_ui: clone(IA_CHAT_UI),
     ia_conhecimento: clone(IA_CONHECIMENTO)
   };
 }
@@ -718,15 +730,31 @@ const COLECOES = {
       { k: 'encaminhar_secretaria', label: 'Recomendar encaminhamento para a secretaria/coordenação', tipo: 'bool' },
       { k: 'ativo', label: 'Ativo na base da IA', tipo: 'bool' }
     ] },
-  ia_config: { id: 'ia_config', pagina: 'chatbot', singleton: true, titulo: 'Prompt e comportamento', descr: 'Personalidade do assistente, modelo utilizado e mensagens padrão do chat.',
+  ia_config: {
+    id: 'ia_config',
+    pagina: 'chatbot',
+    singleton: true,
+    titulo: 'Prompt e comportamento',
+    descr: 'Modelo utilizado e regras internas de comportamento da IA.',
     campos: [
-      { k: 'nome_assistente', label: 'Nome do assistente', tipo: 'text', obrigatorio: true },
       { k: 'modelo', label: 'Modelo de IA', tipo: 'select', opcoes: [{ v: 'gpt-4o-mini', l: 'OpenAI · gpt-4o-mini' }, { v: 'gpt-4o', l: 'OpenAI · gpt-4o' }, { v: 'gemini-2.5-flash', l: 'Google · gemini-2.5-flash' }] },
       { k: 'prompt_sistema', label: 'Prompt de sistema (regras gerais)', tipo: 'textarea', linhas: 6, obrigatorio: true, ajuda: 'Define o tom de voz, limites e comportamento base da IA.' },
-      { k: 'mensagem_boas_vindas', label: 'Mensagem de boas-vindas no chat', tipo: 'textarea', linhas: 2 },
-      { k: 'sugestoes_rapidas', label: 'Sugestões rápidas (chips do chat)', tipo: 'lista', addLabel: 'Adicionar sugestão' },
       { k: 'mensagem_fallback', label: 'Mensagem quando não souber responder', tipo: 'textarea', linhas: 2 }
-    ] }
+    ]
+  },
+
+  ia_chat_ui: {
+    id: 'ia_chat_ui',
+    pagina: 'chatbot',
+    singleton: true,
+    titulo: 'Questões rápidas e aparência',
+    descr: 'Sugestões rápidas (chips) e mensagem inicial exibidas no chat para os alunos.',
+    campos: [
+      { k: 'nome_assistente', label: 'Nome do assistente', tipo: 'text', obrigatorio: true },
+      { k: 'mensagem_boas_vindas', label: 'Mensagem de boas-vindas no chat', tipo: 'textarea', linhas: 2 },
+      { k: 'sugestoes_rapidas', label: 'Questões rápidas (chips do chat)', tipo: 'lista', addLabel: 'Adicionar questão rápida' }
+    ]
+  }
 };
 
 const PAGINAS = [
@@ -735,7 +763,7 @@ const PAGINAS = [
   { id: 'tutoriais', nome: 'Tutoriais', icone: '📖', descr: 'Passo a passo de procedimentos acadêmicos (SIGAA, carteirinha e outros).', cols: ['tut_topicos', 'tut_config'] },
   { id: 'disciplinas', nome: 'Matriz Curricular', icone: '📚', descr: 'Cursos, fluxo padrão, ênfases e catálogo de disciplinas.', cols: ['d_disciplinas', 'd_cursos'] },
   { id: 'oportunidades', nome: 'Oportunidades', icone: '🚀', descr: 'Laboratórios, monitoria, extensão e mercado.', cols: ['op_secoes', 'op_categorias'] },
-  { id: 'chatbot', nome: 'Assistente IA', icone: '🤖', descr: 'Base de conhecimento, prompt de sistema e sugestões do chatbot.', cols: ['ia_conhecimento', 'ia_config'] }
+  { id: 'chatbot', nome: 'Assistente IA', icone: '🤖', descr: 'Base de conhecimento, prompt de sistema e sugestões do chatbot.', cols: ['ia_conhecimento', 'ia_chat_ui', 'ia_config'] }
 ];
 
 /* ---------------------------------------------------------------------
