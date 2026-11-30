@@ -26,6 +26,16 @@ const IA_CATEGORIAS = [
 ];
 const iaCatLabel = (v) => IA_CATEGORIAS.find((c) => c.v === v)?.l || v;
 
+const IA_ENCAMINHAMENTOS = [
+  { v: 'coordenacao', l: 'Coordenação' },
+  { v: 'direcao', l: 'Direção' },
+  { v: 'secretaria', l: 'Secretaria' },
+  { v: 'prograd', l: 'PROGRAD' },
+  { v: 'outro', l: 'Outro' }
+];
+const iaEncLabel = (v, outro = '') =>
+  v === 'outro' ? (outro || 'Outro') : (IA_ENCAMINHAMENTOS.find((e) => e.v === v)?.l || v);
+
 /* ---------------------------------------------------------------------
    SEEDS: conteúdo inicial do site
    --------------------------------------------------------------------- */
@@ -236,7 +246,7 @@ const IA_CONHECIMENTO = [
     intencao: 'Cálculo de notas (AB1, AB2, Reavaliação e Final)',
     instrucao: 'Explique que o semestre possui AB1 e AB2. Média >= 7,0 aprova direto; média < 5,0 reprova por nota; entre 5,0 e 6,9 o aluno faz a Reavaliação, que substitui a menor AB e exige nova média >= 5,5. Sugira usar a aba Calculadora do portal.',
     palavras_chave: 'nota, ab1, ab2, reavaliação, média, final, reprovação',
-    encaminhar_secretaria: false
+    encaminhar_para: ''
   },
   {
     id: 'ia-email-ic',
@@ -245,7 +255,7 @@ const IA_CONHECIMENTO = [
     intencao: 'Criação e uso do e-mail @ic.ufal.br',
     instrucao: 'Informe que o e-mail @ic.ufal.br é gerenciado pelo Setor de TI do IC e serve também para login nos computadores Linux dos laboratórios e acesso à rede interna. A solicitação é feita no início do semestre levando o Atestado de Matrícula do SIGAA.',
     palavras_chave: 'email, ic.ufal.br, laboratório, linux, login, ti',
-    encaminhar_secretaria: false
+    encaminhar_para: ''
   },
   {
     id: 'ia-trancamento',
@@ -254,7 +264,7 @@ const IA_CONHECIMENTO = [
     intencao: 'Trancamento de disciplina ou curso',
     instrucao: 'Esclareça que o trancamento de disciplina ou curso segue os prazos do Calendário Acadêmico da UFAL e é solicitado à coordenação do curso por formulário (máximo de 4 semestres para trancamento de curso).',
     palavras_chave: 'trancar, trancamento, cancelar matéria, desistir',
-    encaminhar_secretaria: true
+    encaminhar_para: 'coordenacao'
   },
   {
     id: 'ia-equivalencia',
@@ -263,7 +273,7 @@ const IA_CONHECIMENTO = [
     intencao: 'Aproveitamento de estudos e equivalência de disciplinas',
     instrucao: 'Informe que o aproveitamento de disciplinas cursadas em outra instituição ou currículo antigo passa por análise do colegiado. Oriente o aluno a separar histórico escolar e ementas e abrir processo na secretaria.',
     palavras_chave: 'equivalência, aproveitamento, dispensa, transferência',
-    encaminhar_secretaria: true
+    encaminhar_para: 'secretaria'
   }
 ];
 
@@ -703,19 +713,20 @@ const COLECOES = {
         ] }
     ] },
 
-  ia_conhecimento: { id: 'ia_conhecimento', pagina: 'chatbot', titulo: 'Base de conhecimento', descr: 'Contexto e instruções usadas pela IA para responder às dúvidas dos alunos.', rotuloNovo: 'Nova instrução',
+ ia_conhecimento: { id: 'ia_conhecimento', pagina: 'chatbot', titulo: 'Base de conhecimento', descr: 'Contexto e instruções usadas pela IA para responder às dúvidas dos alunos.', rotuloNovo: 'Nova instrução',
     slugDe: 'intencao',
     filtros: [{ k: 'categoria', label: 'Categoria', opcoes: () => IA_CATEGORIAS }],
     tituloItem: (i) => i.intencao,
-    subItem: (i) => `${iaCatLabel(i.categoria)} · ${i.ativo === false ? 'Inativo' : 'Ativo'}${i.encaminhar_secretaria ? ' · Encaminha p/ secretaria' : ''}`,
-    novo: () => ({ categoria: 'geral', ativo: true, encaminhar_secretaria: false }),
+    subItem: (i) => `${iaCatLabel(i.categoria)} · ${i.ativo === false ? 'Inativo' : 'Ativo'}${i.encaminhar_para ? ` · Encaminhar: ${iaEncLabel(i.encaminhar_para, i.encaminhar_outro)}` : ''}`,
+    novo: () => ({ categoria: 'geral', ativo: true, encaminhar_para: '', encaminhar_outro: '' }),
     campos: [
       { k: 'id', tipo: 'text', oculto: true },
       { k: 'categoria', label: 'Categoria', tipo: 'select', opcoes: IA_CATEGORIAS, obrigatorio: true },
       { k: 'intencao', label: 'Assunto / intenção do aluno', tipo: 'text', obrigatorio: true, largo: true, ph: 'Ex.: Como emitir o atestado de matrícula' },
       { k: 'instrucao', label: 'Contexto e instrução para a IA', tipo: 'textarea', linhas: 5, obrigatorio: true, ajuda: 'Explique os fatos oficiais e como a IA deve orientar o aluno neste tópico.' },
       { k: 'palavras_chave', label: 'Palavras-chave de referência', tipo: 'text', largo: true, ph: 'sigaa, atestado, comprovante, matrícula', ajuda: 'Separadas por vírgula. Ajuda na busca e recuperação (RAG).' },
-      { k: 'encaminhar_secretaria', label: 'Recomendar encaminhamento para a secretaria/coordenação', tipo: 'bool' },
+      { k: 'encaminhar_para', label: 'Encaminhar para', tipo: 'select', opcoes: IA_ENCAMINHAMENTOS, vazio: true, ajuda: 'Opcional. Selecione o setor recomendado pela IA para este assunto.' },
+      { k: 'encaminhar_outro', label: 'Qual setor / encaminhamento?', tipo: 'text', obrigatorio: true, largo: true, ph: 'Ex.: DRCA, PROEST, Setor de TI do IC...', mostrarSe: (i) => i.encaminhar_para === 'outro' },
       { k: 'ativo', label: 'Ativo na base da IA', tipo: 'bool' }
     ] },
   ia_config: { id: 'ia_config', pagina: 'chatbot', singleton: true, titulo: 'Prompt e comportamento', descr: 'Personalidade do assistente, modelo utilizado e mensagens padrão do chat.',

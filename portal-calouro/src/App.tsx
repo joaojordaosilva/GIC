@@ -76,20 +76,22 @@ function ConteudoApp() {
           <div className="footer-content">
             <div className="footer-section">
               <h4>Equipe de Desenvolvimento</h4>
-              <p><strong>João:</strong> Front-end & UI/UX<br />
-                <strong>Josivaldo:</strong> Back-end & Arquitetura<br />
-                <strong>Dárcio:</strong> Banco de Dados & Gestão</p>
+              <p><a href="https://github.com/joaojordaosilva" style={{ color: '#beb4b4', textDecoration: 'none' }}><strong>João:</strong> Front-end</a><br />
+              
+                <a href="https://github.com/Jos1valdo/Jos1valdo.git" style={{ color: '#beb4b4', textDecoration: 'none' }}><strong>Josivaldo:</strong> Back-end</a><br />
+
+                <a href="https://github.com/jjjadn" style={{ color: '#beb4b4', textDecoration: 'none' }}><strong>Dárcio:</strong> Banco de dados</a></p>
             </div>
             <div className="footer-section">
               <h4>Suporte e Links Úteis</h4>
-              <p>Email: suporte-calouros@ic.br<br />
-                Coordenação: (00) 0000-0000<br />
-                <a href="#" style={{ color: '#ffc107', textDecoration: 'none' }}>Portal Institucional Oficial</a></p>
+              <p>Email: secretaria@ic.ufal.br<br />
+                Coordenação: (82) 3214-1401<br />
+                <a href="https://ic.ufal.br/pt-br" style={{ color: '#ffc107', textDecoration: 'none' }}>Portal Institucional Oficial</a></p>
             </div>
           </div>
           <div className="footer-bottom">
             <p>
-              &copy; 2026 Instituto de Computação - Portal do Calouro ·{' '}
+              &copy; 2026 Instituto de Computação - Guia do Ingressante em Computação ·{' '}
               <a href="#/admin" style={{ color: '#999', textDecoration: 'underline' }}>
                 Área administrativa
               </a>
