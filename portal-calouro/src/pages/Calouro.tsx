@@ -419,7 +419,7 @@ export default function Calouro({ setPaginaAtiva }) {
                 <h3 style={{fontSize: '18px', color: '#004085', margin: '0 0 4px'}}>Calculadora de faltas (Aulas)</h3>
                 <div style={{background: '#fff3d6', borderLeft: '4px solid #e0a82e', padding: '12px 16px', borderRadius: '6px', marginBottom: '16px'}}>
                   <p style={{margin: 0, fontSize: '14px', color: '#5b4a12'}}>
-                    <b>Atenção à "Pegadinha dos Pares":</b> Na UFAL, é exigida 75% de presença. O limite exato de faltas permitidas em uma matéria de {ch}h é {maxFaltas}. Mas como você normalmente assiste a <b>duas aulas seguidas no mesmo dia</b>, as suas faltas vêm em pares. Faltar {diasSeguros} dias = {faltasSeguras} faltas (seguro). Faltar {diasReprova} dias = {faltasReprova} faltas (<b>Reprovação direta</b>). 
+                    <b>Atenção:</b> Na UFAL, é exigida 75% de presença. O limite exato de faltas permitidas em uma matéria de {ch}h é {maxFaltas}. Mas como você normalmente assiste a <b>duas aulas seguidas no mesmo dia</b>, as suas faltas vêm em pares. Faltar {diasSeguros} dias = {faltasSeguras} faltas (seguro). Faltar {diasReprova} dias = {faltasReprova} faltas (<b>Reprovação direta</b>). 
                   </p>
                 </div>
                 <p style={{color: '#5a6578', marginBottom: '16px', fontSize: '14px'}}>
@@ -432,6 +432,7 @@ export default function Calouro({ setPaginaAtiva }) {
                     <select value={ch} onChange={e => { setCh(Number(e.target.value)); setFaltas(0); }}>
                       <option value="30">30 horas/aulas</option>
                       <option value="36">36 horas/aulas</option>
+                      <option value="60">60 horas/aulas</option>
                       <option value="72">72 horas/aulas</option>
                       <option value="144">144 horas/aulas</option>
                       <option value="288">288 horas/aulas</option>
