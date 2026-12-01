@@ -51,13 +51,13 @@ h3, h2 { color: #0056b3; margin-top: 0; margin-bottom: 15px; }
 h3 { text-transform: uppercase; font-size: 16px; letter-spacing: 1px; color: #333; }
 :root { --altura-janelas: 240px; }
 
-.carousel { display: flex; overflow-x: auto; gap: 15px; padding-bottom: 15px; scroll-snap-type: x mandatory; }
-.news-card { height: var(--altura-janelas); min-width: 260px; scroll-snap-align: start; background: white; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-decoration: none; color: black; border: 2px solid transparent; transition: border-color 0.2s; display: flex; flex-direction: column; overflow: hidden; }
+.carousel { display: flex; overflow-x: auto; gap: 15px; padding-bottom: 15px; scroll-snap-type: x mandatory; align-items: stretch; }
+.news-card { flex: 0 0 280px; scroll-snap-align: start; background: white; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-decoration: none; color: black; border: 2px solid transparent; transition: border-color 0.2s; display: flex; flex-direction: column; overflow: hidden; }
 .news-card:hover { border-color: #0056b3; }
-.news-card img { width: 100%; height: 130px; object-fit: cover; background-color: #ddd; flex-shrink: 0; }
+.news-card img { width: 100%; height: 180px; object-fit: contain; background-color: #eef4fb; flex-shrink: 0; display: block; }
 .news-card div { padding: 15px; flex-grow: 1; }
 .news-card h4 { margin-top: 0; margin-bottom: 8px; color: #0056b3; font-size: 16px; }
-.news-card p { margin: 0; font-size: 13px; color: #555; }
+.news-card p { margin: 0; font-size: 13px; color: #555; line-height: 1.45; }
 
 /* Tutoriais e Disciplinas (Antigos) */
 details { background-color: white; border-radius: 6px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); border: 1px solid #e0e0e0; overflow: hidden; }
