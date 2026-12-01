@@ -202,11 +202,13 @@ export default function Calouro({ setPaginaAtiva }) {
   };
 
   const toggleAccordion = (id) => {
-    const newAbertos = new Set(abertos);
+  setAbertos((prev) => {
+    const newAbertos = new Set(prev);
     if (newAbertos.has(id)) newAbertos.delete(id);
     else newAbertos.add(id);
-    setAbertos(newAbertos);
-  };
+    return newAbertos;
+  });
+};
 
   const abreCard = (id) => {
     if (!id) return;
@@ -546,11 +548,16 @@ export default function Calouro({ setPaginaAtiva }) {
               </div>
             ) : (
               cardsFiltrados.map(c => (
-                <details key={c.id} id={`g-${c.id}`} className="it" open={abertos.has(c.id)} onToggle={() => toggleAccordion(c.id)}>
-                  <summary>
-                    <span>{c.t}</span>
-                    <span className="tag">{TOPICOS.find(t => t.id === c.topic)?.nome}</span>
-                  </summary>
+                <details key={c.id} id={`g-${c.id}`} className="it" open={abertos.has(c.id)}>
+  <summary
+    onClick={(e) => {
+      e.preventDefault();
+      toggleAccordion(c.id);
+    }}
+  >
+    <span>{c.t}</span>
+    <span className="tag">{TOPICOS.find(t => t.id === c.topic)?.nome}</span>
+  </summary>
                   <div className="body">
                     {c.p && <p>{formatText(c.p)}</p>}
                     
