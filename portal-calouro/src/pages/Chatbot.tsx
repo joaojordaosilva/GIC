@@ -202,7 +202,27 @@ export default function Chatbot({
       <main className="chat-main">
         <div className="chat-container">
           <div className="chat-header">
-            <div className="chat-avatar">🤖</div>
+            
+            
+          <div
+  className="chat-avatar"
+  aria-hidden="true"
+  style={{ background: '#004085', color: '#fff' }}
+>
+  <svg
+    viewBox="0 0 24 24"
+    width="22"
+    height="22"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 8V4H8M4 8h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8zM2 14h2M20 14h2M9 13v2M15 13v2" />
+  </svg>
+</div>
+
             <div className="chat-title">
               <h3>{nomeAssistente}</h3>
               <span>Online agora</span>

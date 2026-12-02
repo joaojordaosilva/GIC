@@ -4,11 +4,39 @@ const formatarNota = (valor: number) =>
   Number(valor.toFixed(2)).toString().replace('.', ',');
 
 type SituacaoTipo = 'ok' | 'warn' | 'bad';
+type IconeCalcTipo = 'calculadora' | 'calendario' | 'ok' | 'warn' | 'bad';
 
 interface ResultadoCalculo {
   situacao: string;
   mensagem: string;
   tipo: SituacaoTipo;
+}
+
+const CALC_ICONES: Record<IconeCalcTipo, string> = {
+  calculadora: 'M6 3h12v18H6zM9 7h6M9 12h1m4 0h1M9 16h1m4 0h1',
+  calendario: 'M3 8h18M8 2v4M16 2v4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  ok: 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3',
+  warn: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01',
+  bad: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM15 9l-6 6M9 9l6 6',
+};
+
+function IcoCalc({ tipo, tamanho = 20 }: { tipo: IconeCalcTipo; tamanho?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={tamanho}
+      height={tamanho}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ flexShrink: 0, display: 'block' }}
+    >
+      <path d={CALC_ICONES[tipo]} />
+    </svg>
+  );
 }
 
 function Calculadora() {
@@ -41,20 +69,20 @@ function Calculadora() {
 
     if (media >= 7) {
       setResultado({
-        situacao: 'Aprovado por Média! 🎉',
+        situacao: 'Aprovado por Média!',
         mensagem: `A sua média foi ${formatarNota(media)}.`,
         tipo: 'ok',
       });
     } else if (media < 5) {
       setResultado({
-        situacao: 'Reprovado 😔',
+        situacao: 'Reprovado',
         mensagem: `A sua média foi ${formatarNota(media)}. Tente novamente no próximo semestre.`,
         tipo: 'bad',
       });
     } else {
       const notaFinalNecessaria = (55 - media * 6) / 4;
       setResultado({
-        situacao: 'Em Prova Final 📚',
+        situacao: 'Em Prova Final',
         mensagem: `Média: ${formatarNota(media)}. Precisa tirar no mínimo ${formatarNota(Math.max(notaFinalNecessaria, 0))} na prova final para ser aprovado.`,
         tipo: 'warn',
       });
@@ -163,17 +191,14 @@ function Calculadora() {
           margin-bottom: 24px;
         }
         .page-calculadora .sec-header .ico {
-          font-size: 32px;
-          background: #fff;
-          width: 64px;
-          height: 64px;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          border-radius: 16px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-          border: 1px solid var(--ln);
-          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          flex: none;
+          width: 52px;
+          height: 68px;
+          clip-path: polygon(0 14%, 100% 0, 100% 86%, 0 100%);
+          background: var(--blue);
+          color: #fff;
         }
         .page-calculadora .sec-header h2 {
           margin: 0 0 6px;
@@ -369,6 +394,9 @@ function Calculadora() {
           font-size: 17px;
           font-weight: 800;
           color: var(--blue-dark);
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
         .page-calculadora .calc-result.ok .calc-result__title { color: #2e7d32; }
         .page-calculadora .calc-result.warn .calc-result__title { color: #8a5a00; }
@@ -400,9 +428,15 @@ function Calculadora() {
             padding: 40px 0 32px;
           }
           .page-calculadora .sec-header {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 12px;
+            gap: 14px;
+          }
+          .page-calculadora .sec-header .ico {
+            width: 40px;
+            height: 52px;
+          }
+          .page-calculadora .sec-header .ico svg {
+            width: 20px;
+            height: 20px;
           }
         }
       `}</style>
@@ -421,7 +455,9 @@ function Calculadora() {
         {/* ================= CALCULADORA DE NOTAS ================= */}
         <section className="calc-section">
           <div className="sec-header">
-            <div className="ico">🧮</div>
+            <div className="ico" aria-hidden="true">
+              <IcoCalc tipo="calculadora" tamanho={26} />
+            </div>
             <div>
               <h2>Simule as suas Notas</h2>
               <p>Preencha as suas notas da AB1 e AB2 para saber a sua situação final.</p>
@@ -487,7 +523,10 @@ function Calculadora() {
 
             {resultado && (
               <div className={`calc-result ${resultado.tipo}`} role="status">
-                <p className="calc-result__title">Situação: {resultado.situacao}</p>
+                <p className="calc-result__title">
+                  <IcoCalc tipo={resultado.tipo} tamanho={20} />
+                  <span>Situação: {resultado.situacao}</span>
+                </p>
                 <p className="calc-result__msg">{resultado.mensagem}</p>
               </div>
             )}
@@ -497,7 +536,9 @@ function Calculadora() {
         {/* ================= SIMULADOR DE FALTAS ================= */}
         <section className="calc-section">
           <div className="sec-header">
-            <div className="ico">📅</div>
+            <div className="ico" aria-hidden="true">
+              <IcoCalc tipo="calendario" tamanho={26} />
+            </div>
             <div>
               <h2>Simulador de Faltas (Aulas)</h2>
               <p>Descubra quantas aulas você ainda pode faltar sem reprovar por falta (RF).</p>
@@ -566,7 +607,10 @@ function Calculadora() {
             </div>
 
             <div className={`calc-result calc-result--flush ${faltasCls}`} role="status">
-              <p className="calc-result__title">{faltasBg}</p>
+              <p className="calc-result__title">
+                <IcoCalc tipo={faltasCls} tamanho={20} />
+                <span>{faltasBg}</span>
+              </p>
               <p className="calc-result__msg">
                 Em uma disciplina de {ch} aulas, o limite é de {maxFaltas} faltas. {faltasTxt}
               </p>

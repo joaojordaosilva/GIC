@@ -1,8 +1,34 @@
 // @ts-nocheck
 import { useState, useMemo, useEffect, useRef, useId } from 'react';
 import { apiAdmin } from './apiAdmin';
+import { ICONES_OPCOES } from '../utils/icones';
 
 const STORAGE_KEY = 'gic-admin-conteudo-v2';
+
+/* ---------------------------------------------------------------------
+   ÍCONES VETORIAIS DO PAINEL
+   --------------------------------------------------------------------- */
+const ADMIN_ICONES = {
+  painel: 'M3 3v18h18M7 16v-5M12 16V7M17 16v-3',
+  inicio: 'M3 10.5L12 3l9 7.5M5 9.5V20h5v-6h4v6h5V9.5',
+  calouro: 'M2 10l10-5 10 5-10 5zM6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 10v6',
+  tutoriais: 'M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z',
+  disciplinas: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zm0 15A2.5 2.5 0 0 0 6.5 21H20v-3',
+  oportunidades: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm3.5 5.5-2 5-5 2 2-5z',
+  chatbot: 'M12 8V4H8M4 8h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8zM2 14h2M20 14h2M9 13v2M15 13v2',
+  voltar: 'M19 12H5M12 19l-7-7 7-7',
+  sair: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'
+};
+
+function AdmIco({ id }) {
+  const d = ADMIN_ICONES[id];
+  if (!d) return null;
+  return (
+    <svg className="adm-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
 
 /* ---------------------------------------------------------------------
    UTILITÁRIOS
@@ -591,7 +617,7 @@ const COLECOES = {
     tituloItem: (i) => `${i.icone || ''} ${i.titulo}`.trim(), subItem: (i) => `${(i.subtopicos || []).length} tutorial(is)`,
     campos: [
       { k: 'id', label: 'ID', tipo: 'text', somenteNovo: true, ajuda: 'Gerado do título. Não muda depois de criado.' },
-      { k: 'icone', label: 'Ícone (emoji)', tipo: 'text', ph: '📂' },
+      { k: 'icone', label: 'Ícone', tipo: 'select', opcoes: ICONES_OPCOES, padrao: '📂' },
       { k: 'titulo', label: 'Título do tópico', tipo: 'text', obrigatorio: true, largo: true },
       { k: 'subtopicos', label: 'Tutoriais do tópico', tipo: 'grupo', fechado: true, resumo: (g) => g.titulo || 'Novo tutorial',
         campos: [
@@ -711,7 +737,7 @@ const COLECOES = {
     campos: [
       { k: 'id', label: 'ID (âncora do menu)', tipo: 'text', somenteNovo: true, ajuda: 'Gerado do título.' },
       { k: 'categoria', label: 'Categoria', tipo: 'select', opcoes: opc('op_categorias'), obrigatorio: true },
-      { k: 'icone', label: 'Ícone (emoji)', tipo: 'text', ph: '🔬' },
+      { k: 'icone', label: 'Ícone', tipo: 'select', opcoes: ICONES_OPCOES, padrao: '📌' },
       { k: 'titulo', label: 'Título da seção', tipo: 'text', obrigatorio: true, largo: true },
       { k: 'subtitulo', label: 'Subtítulo', tipo: 'text', largo: true },
       { k: 'itens', label: 'Oportunidades da seção', tipo: 'grupo', fechado: true, resumo: (g) => g.titulo || 'Nova oportunidade',
@@ -725,7 +751,7 @@ const COLECOES = {
         ] }
     ] },
 
- ia_conhecimento: { id: 'ia_conhecimento', pagina: 'chatbot', titulo: 'Base de conhecimento', descr: 'Contexto e instruções usadas pela IA para responder às dúvidas dos alunos.', rotuloNovo: 'Nova instrução',
+  ia_conhecimento: { id: 'ia_conhecimento', pagina: 'chatbot', titulo: 'Base de conhecimento', descr: 'Contexto e instruções usadas pela IA para responder às dúvidas dos alunos.', rotuloNovo: 'Nova instrução',
     slugDe: 'intencao',
     filtros: [{ k: 'categoria', label: 'Categoria', opcoes: () => IA_CATEGORIAS }],
     tituloItem: (i) => i.intencao,
@@ -1243,18 +1269,18 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
       <div className={`adm-scrim ${menu ? 'open' : ''}`} onClick={() => setMenu(false)} />
       <aside className={`adm-side ${menu ? 'open' : ''}`}>
         <nav>
-          <button type="button" className={pagina === 'painel' ? 'on' : ''} onClick={() => ir('painel')}><i>📊</i> Visão geral</button>
+          <button type="button" className={pagina === 'painel' ? 'on' : ''} onClick={() => ir('painel')}><i><AdmIco id="painel" /></i> Visão geral</button>
           <p className="adm-sec">Páginas do site</p>
           {PAGINAS.map((p) => (
-            <button type="button" key={p.id} className={pagina === p.id ? 'on' : ''} onClick={() => ir(p.id)}><i>{p.icone}</i> {p.nome}</button>
+            <button type="button" key={p.id} className={pagina === p.id ? 'on' : ''} onClick={() => ir(p.id)}><i><AdmIco id={p.id} /></i> {p.nome}</button>
           ))}
 
           <p className="adm-sec">Navegação</p>
           {onVoltarSite && (
-            <button type="button" onClick={onVoltarSite}><i>←</i> Voltar ao GIC</button>
+            <button type="button" onClick={onVoltarSite}><i><AdmIco id="voltar" /></i> Voltar ao GIC</button>
           )}
           {onLogout && (
-            <button type="button" onClick={onLogout}><i>🚪</i> Sair da conta</button>
+            <button type="button" onClick={onLogout}><i><AdmIco id="sair" /></i> Sair da conta</button>
           )}
         </nav>
       </aside>
@@ -1269,7 +1295,7 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
             <div className="adm-cards">
               {PAGINAS.map((p) => (
                 <section className="adm-dash" key={p.id}>
-                  <h3><i>{p.icone}</i> {p.nome}</h3>
+                  <h3><i><AdmIco id={p.id} /></i> {p.nome}</h3>
                   <p>{p.descr}</p>
                   <ul>
                     {p.cols.map((id) => (
@@ -1289,7 +1315,7 @@ export default function PainelAdmin({ onVoltarSite, onLogout }) {
 
         {pg && (
           <>
-            <div className="adm-head"><h2><i>{pg.icone}</i> {pg.nome}</h2><p>{pg.descr}</p></div>
+            <div className="adm-head"><h2><i><AdmIco id={pg.id} /></i> {pg.nome}</h2><p>{pg.descr}</p></div>
             <div className="adm-tabs" role="tablist">
               {cols.map((c) => (
                 <button type="button" role="tab" key={c.id} aria-selected={c.id === colId} onClick={() => setColAtiva({ ...colAtiva, [pagina]: c.id })}>{c.titulo}</button>
@@ -1620,6 +1646,29 @@ textarea.adm-in { resize: vertical; line-height: 1.5; }
 .adm-erro { margin-right: auto; color: var(--red); font-size: 13.5px; font-weight: 600; }
 
 .adm-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 80; background: var(--blue-d); color: #fff; padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); max-width: calc(100vw - 28px); }
+
+.adm-svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+.adm-side button i,
+.adm-dash h3 i,
+.adm-head h2 i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.adm-dash h3 i { color: var(--blue); }
+.adm-dash h3 .adm-svg { width: 20px; height: 20px; }
+.adm-head h2 i { color: var(--blue); }
+.adm-head h2 .adm-svg { width: 24px; height: 24px; }
 
 @media (max-width: 900px) {
   .adm { grid-template-columns: 1fr; height: auto; overflow: visible; }

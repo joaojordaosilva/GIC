@@ -9,11 +9,20 @@ import Chatbot from './pages/Chatbot';
 import AreaAdmin from './admin/AreaAdmin';
 import { ConteudoProvider, useConteudo } from './context/ConteudoContext';
 
+const MENU = [
+  { pagina: 'inicio', rotulo: 'Início' },
+  { pagina: 'oportunidades', rotulo: 'Oportunidades' },
+  { pagina: 'tutoriais', rotulo: 'Tutoriais' },
+  { pagina: 'disciplinas', rotulo: 'Disciplinas' },
+  { pagina: 'calculadora', rotulo: 'Calculadora' },
+];
+
 const naAreaAdmin = () => window.location.hash.startsWith('#/admin');
 
 function ConteudoApp() {
   const [paginaAtiva, setPaginaAtiva] = useState('inicio');
   const [emAdmin, setEmAdmin] = useState(naAreaAdmin);
+  const [menuAberto, setMenuAberto] = useState(false);
   const { recarregar } = useConteudo();
 
   useEffect(() => {
@@ -25,6 +34,24 @@ function ConteudoApp() {
     window.addEventListener('hashchange', aoMudarHash);
     return () => window.removeEventListener('hashchange', aoMudarHash);
   }, [recarregar]);
+
+  useEffect(() => {
+    setMenuAberto(false);
+    window.scrollTo(0, 0);
+  }, [paginaAtiva]);
+
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuAberto(false);
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, []);
+
+  const navegar = (pagina: string) => {
+    setPaginaAtiva(pagina);
+    setMenuAberto(false);
+  };
 
   const voltarParaGic = () => {
     window.location.hash = '';
@@ -53,18 +80,52 @@ function ConteudoApp() {
 
   return (
     <>
-      <header>
-        <a href="#" onClick={(e) => { e.preventDefault(); setPaginaAtiva('inicio'); }} className="logo">
-          <img src="/logo.png" alt="Logo GIC" />
-        </a>
+      <header className="topo">
+        <div className="topo__linha">
+          <a
+            href="#"
+            className="topo__logo"
+            onClick={(e) => {
+              e.preventDefault();
+              navegar('inicio');
+            }}
+          >
+            <img src="/logo.png" alt="Logo GIC, ir para o início" />
+          </a>
 
-        <nav className="capsule-nav">
-          <a href="#" className={paginaAtiva === 'inicio' ? 'active' : ''} onClick={(e) => { e.preventDefault(); setPaginaAtiva('inicio'); }}>Início</a>
-          <a href="#" className={paginaAtiva === 'oportunidades' ? 'active' : ''} onClick={(e) => { e.preventDefault(); setPaginaAtiva('oportunidades'); }}>Oportunidades</a>
-          <a href="#" className={paginaAtiva === 'tutoriais' ? 'active' : ''} onClick={(e) => { e.preventDefault(); setPaginaAtiva('tutoriais'); }}>Tutoriais</a>
-          <a href="#" className={paginaAtiva === 'disciplinas' ? 'active' : ''} onClick={(e) => { e.preventDefault(); setPaginaAtiva('disciplinas'); }}>Disciplinas</a>
-          <a href="#" className={paginaAtiva === 'calculadora' ? 'active' : ''} onClick={(e) => { e.preventDefault(); setPaginaAtiva('calculadora'); }}>Calculadora</a>
-        </nav>
+          <button
+            type="button"
+            className="topo__botao"
+            aria-expanded={menuAberto}
+            aria-controls="menu-principal"
+            onClick={() => setMenuAberto(!menuAberto)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={menuAberto ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+            </svg>
+            Menu
+          </button>
+
+          <nav
+            id="menu-principal"
+            className={menuAberto ? 'topo__menu aberto' : 'topo__menu'}
+            aria-label="Principal"
+          >
+            {MENU.map((item) => (
+              <a
+                key={item.pagina}
+                href="#"
+                aria-current={paginaAtiva === item.pagina ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navegar(item.pagina);
+                }}
+              >
+                {item.rotulo}
+              </a>
+            ))}
+          </nav>
+        </div>
       </header>
 
       <div className="main-content">
@@ -72,37 +133,71 @@ function ConteudoApp() {
       </div>
 
       {paginaAtiva !== 'chatbot' && (
-        <footer className="site-footer">
-          <div className="footer-content">
-            <div className="footer-section">
+        <footer className="rodape">
+          <div className="rodape__grade">
+            <div className="rodape__col">
               <h4>Equipe de Desenvolvimento</h4>
-              <p><a href="https://github.com/joaojordaosilva" style={{ color: '#beb4b4', textDecoration: 'none' }}><strong>João:</strong> Front-end</a><br />
-              
-                <a href="https://github.com/Jos1valdo/Jos1valdo.git" style={{ color: '#beb4b4', textDecoration: 'none' }}><strong>Josivaldo:</strong> Back-end</a><br />
-
-                <a href="https://github.com/jjjadn" style={{ color: '#beb4b4', textDecoration: 'none' }}><strong>Dárcio:</strong> Banco de dados</a></p>
+              <ul>
+                <li>
+                  <a href="https://github.com/joaojordaosilva" target="_blank" rel="noreferrer">
+                    <strong>João:</strong> Front-end
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/Jos1valdo/Jos1valdo.git" target="_blank" rel="noreferrer">
+                    <strong>Josivaldo:</strong> Back-end
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/jjjadn" target="_blank" rel="noreferrer">
+                    <strong>Dárcio:</strong> Banco de dados
+                  </a>
+                </li>
+              </ul>
             </div>
-            <div className="footer-section">
+            <div className="rodape__col">
               <h4>Suporte e Links Úteis</h4>
-              <p>Email: secretaria@ic.ufal.br<br />
-                Coordenação: (82) 3214-1401<br />
-                <a href="https://ic.ufal.br/pt-br" style={{ color: '#ffc107', textDecoration: 'none' }}>Portal Institucional Oficial</a></p>
+              <ul>
+                <li>
+                  Email: <a href="mailto:secretaria@ic.ufal.br">secretaria@ic.ufal.br</a>
+                </li>
+                <li>Coordenação: (82) 3214-1401</li>
+                <li>
+                  <a
+                    href="https://ic.ufal.br/pt-br"
+                    className="rodape__destaque"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Portal Institucional Oficial
+                  </a>
+                </li>
+              </ul>
             </div>
           </div>
-          <div className="footer-bottom">
+          <div className="rodape__base">
             <p>
               &copy; 2026 Instituto de Computação - Guia do Ingressante em Computação ·{' '}
-              <a href="#/admin" style={{ color: '#999', textDecoration: 'underline' }}>
-                Área administrativa
-              </a>
+              <a href="#/admin">Área administrativa</a>
             </p>
           </div>
         </footer>
       )}
 
       {paginaAtiva !== 'chatbot' && (
-        <a href="#" onClick={(e) => { e.preventDefault(); setPaginaAtiva('chatbot'); }} className="floating-btn">
-          💬 Chatbot
+        <a
+          href="#"
+          className="chat-flutuante"
+          aria-label="Abrir o chatbot"
+          onClick={(e) => {
+            e.preventDefault();
+            navegar('chatbot');
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h16v11H10l-5 4v-4H4z" />
+          </svg>
+          <span>Chatbot</span>
         </a>
       )}
     </>

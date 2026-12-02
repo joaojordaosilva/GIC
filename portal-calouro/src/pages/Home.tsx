@@ -1,6 +1,33 @@
 import { useEffect } from 'react';
 import { useConteudo } from '../context/ConteudoContext';
 
+const ATALHOS = [
+  {
+    pagina: 'disciplinas',
+    titulo: 'Disciplinas',
+    descricao: 'Veja o fluxo do seu curso e planeje a matrícula.',
+    icone: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zm0 15A2.5 2.5 0 0 0 6.5 21H20v-3',
+  },
+  {
+    pagina: 'tutoriais',
+    titulo: 'Tutoriais',
+    descricao: 'Siga o passo a passo das tarefas do dia a dia.',
+    icone: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-2 5.5 6 3.5-6 3.5z',
+  },
+  {
+    pagina: 'oportunidades',
+    titulo: 'Oportunidades',
+    descricao: 'Conheça formas de participar além das aulas.',
+    icone: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm3.5 5.5-2 5-5 2 2-5z',
+  },
+  {
+    pagina: 'calculadora',
+    titulo: 'Calculadora',
+    descricao: 'Faça as contas das suas notas e faltas.',
+    icone: 'M6 3h12v18H6zM9 7h6M9 12h1m4 0h1M9 16h1m4 0h1',
+  },
+];
+
 const NOTICIAS_PADRAO = [
   {
     id: 'padrao-1',
@@ -131,31 +158,62 @@ function Home({ setPaginaAtiva }: { setPaginaAtiva: (pagina: string) => void }) 
         </div>
       </div>
 
-      <main className="content-area">
-        <section>
-          <h3>Notícias e Avisos</h3>
-          <div className="carousel">
-            {noticias.map((n) => (
-              <a
-                key={n.id}
-                href={n.link || '#'}
-                className="news-card"
-                target={n.link && n.link !== '#' ? '_blank' : undefined}
-                rel="noreferrer"
-                onClick={(e) => {
-                  if (!n.link || n.link === '#') e.preventDefault();
-                }}
-              >
-                {n.img && <img src={n.img} alt={n.titulo} />}
-                <div>
-                  <h4>{n.titulo}</h4>
-                  <p>{n.descricao}</p>
-                </div>
-              </a>
+      <div className="inicio">
+        <section className="inicio-bloco" aria-labelledby="inicio-atalhos">
+          <h2 id="inicio-atalhos" className="inicio-titulo">Por onde você quer ir?</h2>
+          <ul className="inicio-atalhos">
+            {ATALHOS.map((item) => (
+              <li key={item.pagina}>
+                <button type="button" className="atalho" onClick={() => setPaginaAtiva(item.pagina)}>
+                  <span className="atalho__icone">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.icone} /></svg>
+                  </span>
+                  <strong>{item.titulo}</strong>
+                  <span className="atalho__texto">{item.descricao}</span>
+                </button>
+              </li>
             ))}
+          </ul>
+        </section>
+
+        <section className="inicio-bloco" aria-labelledby="inicio-avisos">
+          <h2 id="inicio-avisos" className="inicio-titulo">Notícias e avisos</h2>
+          <ul className="inicio-avisos">
+            {noticias.map((n) => (
+              <li key={n.id || n.titulo}>
+                <a
+                  className="aviso"
+                  href={n.link || '#'}
+                  target={n.link && n.link !== '#' ? '_blank' : undefined}
+                  rel="noreferrer"
+                  onClick={(e) => {
+                    if (!n.link || n.link === '#') e.preventDefault();
+                  }}
+                >
+                  {n.img && <img src={n.img} alt={n.titulo} loading="lazy" />}
+                  <span className="aviso__corpo">
+                    <strong>{n.titulo}</strong>
+                    <span>{n.descricao}</span>
+                    {n.link && n.link !== '#' && (
+                      <span className="inicio-oculto"> (abre em nova aba)</span>
+                    )}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="inicio-bloco" aria-labelledby="inicio-ajuda">
+          <div className="inicio-ajuda">
+            <div>
+              <h2 id="inicio-ajuda">Ficou com alguma dúvida?</h2>
+              <p>Pergunte ao chatbot do portal.</p>
+            </div>
+            <button type="button" onClick={() => setPaginaAtiva('chatbot')}>Abrir o chatbot</button>
           </div>
         </section>
-      </main>
+      </div>
     </>
   );
 }
